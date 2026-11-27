@@ -478,9 +478,9 @@ class TestCalculerAvatars:
         # avatar_principal de la config (issue #143) et un poste de dév peut y
         # avoir un avatar choisi, ce qui ferait diverger l'attribution du calcul
         # direct par défaut ci-dessous (avatar_principal absent = "").
-        from scrabble.ui import jeu
+        from scrabble.ui import serialisation_jeu
 
-        monkeypatch.setattr(jeu, "charger_config", dict)
+        monkeypatch.setattr(serialisation_jeu, "charger_config", dict)
         joueurs = [
             Joueur(nom="Alice", humain=True),
             Joueur(nom="Robot", humain=False, niveau=Niveau.FACILE),
@@ -550,10 +550,12 @@ class TestCalculerAvatars:
 
     def test_avatar_principal_applique_dans_etat_public(self, monkeypatch):
         # etat_public lit avatar_principal de la config et le passe au calcul.
-        from scrabble.ui import jeu
+        from scrabble.ui import serialisation_jeu
 
         monkeypatch.setattr(
-            jeu, "charger_config", lambda: {"avatar_principal": "avatar-09"}
+            serialisation_jeu,
+            "charger_config",
+            lambda: {"avatar_principal": "avatar-09"},
         )
         joueurs = self._mixte(("Alice", True), ("Robot", False))
         partie = Partie(joueurs, _DicoFactice(), graine=5)
