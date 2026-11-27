@@ -1295,7 +1295,7 @@ def libelle_choix_accueil(personnage_cle: str) -> str:
     """Texte à afficher entre parenthèses pour un choix fait à l'accueil (issue #441).
 
     ``personnage_cle`` est ici la clé **encore non résolue** mémorisée par
-    :class:`~scrabble.ui.accueil.JoueurConfig` : soit une clé de
+    :class:`~scrabble.ui.config_partie.JoueurConfig` : soit une clé de
     :data:`PERSONNAGES`, soit :data:`CLE_ALEATOIRE` (le tirage réel n'a lieu
     qu'au lancement de la partie, voir
     :func:`~scrabble.moteur.partie.creer_partie`). Chaîne vide pour Classique
