@@ -6,7 +6,7 @@
   déplacement intégral des dataclasses `JoueurConfig` et `ConfigPartie`
   (~95 lignes), avec les constantes qu'elles utilisent (`MAX_HUMAINS`,
   `MAX_ORDINATEURS`, `PERSONNAGE_DEFAUT`), hors de `src/scrabble/ui/accueil.py`
-  (1503 → 1398 lignes). Code, docstrings et commentaires inchangés à
+  (1503 → 1403 lignes). Code, docstrings et commentaires inchangés à
   l'identique (seules les références croisées Sphinx vers `ApiAccueil` et
   `creer_partie` ont été absolutisées en `~scrabble.ui.accueil.ApiAccueil`
   et `~scrabble.moteur.partie.creer_partie`).
