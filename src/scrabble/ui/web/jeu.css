@@ -2216,9 +2216,11 @@ body {
         display: none;
     }
 
-    /* Point 5 : le bouton « ↻ Resynchroniser » quitte la barre en portrait,
-       remplacé par le rattrapage automatique du script-pont (voir pont.py,
-       script_rattrapage) — jeu.js inchangé, le bouton reste tel quel ≥481px. */
+    /* Point 5 : le bouton « ↻ Resynchroniser » quitte la barre en portrait —
+       visible, il repliait la barre système sur 2 lignes dès 360px de large
+       (vérifié en Playwright, issue #512), pour le même motif structurel que
+       « Les personnages » ci-dessous (hauteur fixe --barre-portrait-haut) —
+       jeu.js inchangé, le bouton reste tel quel ≥481px. */
     #btn-rafraichir {
         display: none;
     }

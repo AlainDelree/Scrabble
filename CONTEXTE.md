@@ -4,14 +4,8 @@
 - Le dictionnaire de jeu (`data/dictionnaire/`) n'est jamais public : aucun
   mot du dictionnaire ne doit apparaître dans un rapport ou une issue.
 - `.audit.json` (racine) est tenu à la main par Alain : ne jamais le
-  modifier depuis une issue. Note de révision : son exception pour le
-  serveur local sans authentification, et la déclaration elle-même,
-  deviennent caduques ou à revoir dès l'arrivée des comptes joueurs, du
-  stockage par joueur ou d'un VPS — à signaler alors à Alain.
-- Le serveur local (`scrabble.serveur`) est un prototype à un seul joueur
-  de confiance, sans authentification, jamais à exposer sur Internet ; les
-  fonctions qui permettraient de reconstituer le dictionnaire sont
-  verrouillées côté serveur — détail : `docs/contexte/serveur_local.md`.
+  modifier depuis une issue, même si une exception y semble caduque — le
+  signaler à Alain plutôt que d'y toucher.
 - Cache du Trie du dictionnaire : `cache/dictionnaire/`, toujours distinct
   de `data/dictionnaire/` où sont déposés manuellement les dictionnaires
   tiers.
@@ -40,8 +34,6 @@ réseau par défaut.
 - `persistance/` — stockage SQLite (`data/parties.db`).
 - `ui/` — fenêtres pywebview (accueil, jeu, application,
   backend_graphique) + assets front `ui/web/`.
-- `serveur/` — prototype HTTP local (voir Règles et
-  `docs/contexte/serveur_local.md`).
 - `config.py`, `reglages.py`, `journal.py` (logs dans `logs/`).
 
 `scripts/` = outils hors-jeu (génération d'assets, construction du
@@ -58,9 +50,6 @@ dictionnaire de définitions, mesure de force des niveaux IA) ;
 - Tâches en attente : `TACHES.md` et `TODO.md`.
 
 ## Index des fichiers de domaine
-- `docs/contexte/serveur_local.md` — avant de toucher
-  `scrabble/serveur/` : verrouillage du dictionnaire, limites de
-  fréquence, journal des abus.
 - `docs/contexte/donnees_dictionnaire.md` — avant de toucher
   `data/dictionnaire/`, `cache/dictionnaire/` ou les scripts de
   génération (classiques, mots courants, définitions).

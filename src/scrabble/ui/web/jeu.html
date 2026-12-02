@@ -88,11 +88,12 @@
                          Le libellé texte est retiré de l'affichage mais reste porté
                          par ``title`` + ``aria-label`` pour l'accessibilité.
 
-                         Masqué en portrait étroit (≤480px, issue #477, point 5) : sur
-                         téléphone, un rattrapage AUTOMATIQUE (visibilité de la page +
-                         reconnexion du flux SSE) le remplace, injecté par
-                         scrabble.serveur.pont.script_rattrapage — jeu.js inchangé, ce
-                         bouton reste affiché tel quel sur grand écran. -->
+                         Masqué en portrait étroit (≤480px, issue #477, point 5) :
+                         visible, il repliait la barre système sur 2 lignes dès 360px
+                         de large (vérifié en Playwright, issue #512), cassant la
+                         hauteur fixe de la barre (même motif que « Les personnages »,
+                         voir jeu.css) — jeu.js inchangé, ce bouton reste affiché tel
+                         quel sur grand écran. -->
                     <button id="btn-rafraichir" class="btn btn-secondaire btn-utilitaire btn-icone-seule"
                             aria-label="Resynchroniser"
                             title="Recharger l'affichage depuis le moteur (en cas de doute sur la synchronisation)">
