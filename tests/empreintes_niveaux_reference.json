@@ -1,0 +1,122 @@
+{
+  "AVANCE": {
+    "0": {
+      "empreinte": "4d225edec0e76c179210cd4a3b2f94e3e470b54c3ac8c0fbb012374ba8060bc6",
+      "score_a": 208,
+      "score_b": 243,
+      "tours": 33
+    },
+    "1": {
+      "empreinte": "ec0e952a99f2c5d261a19d29fe7b9b3e65c874c4244c773032a97feefe9361f2",
+      "score_a": 143,
+      "score_b": 102,
+      "tours": 27
+    },
+    "2": {
+      "empreinte": "748dba795e3f84c717f0a2a0f3e949be2b2e1ed3548864832adf33091c02a855",
+      "score_a": 253,
+      "score_b": 226,
+      "tours": 36
+    }
+  },
+  "CHAMPION_DU_MONDE": {
+    "0": {
+      "empreinte": "2374a46e4bccbe8a1bdefa5e665d502d3675608339b7d18a9713d608c7bf6b0f",
+      "score_a": 355,
+      "score_b": 412,
+      "tours": 45
+    },
+    "1": {
+      "empreinte": "aad0b617d4d1b661408dd50f4b146e60361ecc0d0a2082bd9cdf514c17fc68f1",
+      "score_a": 252,
+      "score_b": 350,
+      "tours": 47
+    },
+    "2": {
+      "empreinte": "edad4b6175057d373ca9eebee4b6d85fca5a78aa7b535fb51804628ca5454f5c",
+      "score_a": 365,
+      "score_b": 288,
+      "tours": 46
+    }
+  },
+  "DEBUTANT": {
+    "0": {
+      "empreinte": "f733215b5aeaf5f76be375b21b990025ea3f68c0bc7350ee072f96fd10366795",
+      "score_a": 194,
+      "score_b": 236,
+      "tours": 44
+    },
+    "1": {
+      "empreinte": "1f1782cbe7f50f5ede23f76556d91807e8b93f8a842095ac38a8c6627472e0fa",
+      "score_a": 191,
+      "score_b": 136,
+      "tours": 44
+    },
+    "2": {
+      "empreinte": "d6187a55b0bca796b21a14bcb46d8e7b9edb5a2bea3c9136f39018073cac9c39",
+      "score_a": 249,
+      "score_b": 180,
+      "tours": 59
+    }
+  },
+  "EXPERT": {
+    "0": {
+      "empreinte": "665fa0bd2429848fb81bf5435a618ddee484a5585c51afce6cee9195feca5c36",
+      "score_a": 255,
+      "score_b": 282,
+      "tours": 37
+    },
+    "1": {
+      "empreinte": "c770b17b954943f0caf8d9327696398a82e1b68a241c4ce230aef6143d6d61e2",
+      "score_a": 283,
+      "score_b": 183,
+      "tours": 33
+    },
+    "2": {
+      "empreinte": "91623cbf433407675b5b4a99b5a88e56d252a7ee2b26c6c4a52a1d8ab2051d32",
+      "score_a": 368,
+      "score_b": 318,
+      "tours": 43
+    }
+  },
+  "FACILE": {
+    "0": {
+      "empreinte": "3e8f3d8f5a01ae15e652d6f4c579f627b9d1e26b7b5fcc133c70e90fe8867864",
+      "score_a": 248,
+      "score_b": 245,
+      "tours": 55
+    },
+    "1": {
+      "empreinte": "7b0e6bb8c0e1f97f983d8c1157d0896a1095da9399badb095a032882715de8ca",
+      "score_a": 288,
+      "score_b": 194,
+      "tours": 46
+    },
+    "2": {
+      "empreinte": "d03fabb83c58e5bcceb5fbc5a68f4d1d838b7b8796d5256f227da2bd9c66d37b",
+      "score_a": 262,
+      "score_b": 143,
+      "tours": 48
+    }
+  },
+  "INTERMEDIAIRE": {
+    "0": {
+      "empreinte": "79bdbd39a5409f10ac221502aa64374f5ce2956d65e6d1dee3b150ac9482a839",
+      "score_a": 185,
+      "score_b": 326,
+      "tours": 46
+    },
+    "1": {
+      "empreinte": "d2546043e26fc0295d50937e1118fcd2004a5b9625040a716824cb803e7b941d",
+      "score_a": 258,
+      "score_b": 277,
+      "tours": 51
+    },
+    "2": {
+      "empreinte": "97ddb82c66fffed1e1dc5f2f61c060f46a612804811abe651297182a8db0feec",
+      "score_a": 213,
+      "score_b": 180,
+      "tours": 43
+    }
+  }
+}
