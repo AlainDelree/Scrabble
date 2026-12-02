@@ -14,7 +14,8 @@ pytest -m "not lent"
 ```
 
 Les tests portant le marqueur `lent` (déclaré dans `pytest.ini`, > 8 s
-chacun, surtout `tests/test_moteur_ia.py::TestProgressionTrieIaRestreint` —
+chacun, surtout `tests/test_moteur_ia.py::TestProgressionTrieIaRestreint` et
+`tests/test_empreintes_niveaux.py::test_empreinte_niveau_inchangee` —
 simulations de parties complètes) restent dans la suite complète ; seule
 l'exclusion via `-m "not lent"` est ajoutée. Relancer la suite
 **complète** (avec les tests lents, simple `pytest`) uniquement si le
