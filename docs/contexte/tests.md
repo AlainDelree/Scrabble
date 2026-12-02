@@ -3,7 +3,7 @@
 À lire avant de modifier la suite de tests, `pytest.ini`, ou avant de
 lancer la suite dans un dossier de travail isolé.
 
-`pytest.ini` : `pythonpath = src`, `testpaths = tests`. 45 fichiers
+`pytest.ini` : `pythonpath = src`, `testpaths = tests`. 44 fichiers
 `test_*.py` couvrant surtout le moteur, environ 1 400 tests, 2 à 3,5
 minutes en séquentiel.
 
