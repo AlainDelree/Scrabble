@@ -53,38 +53,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const drapeauFrance = document.getElementById('drapeau-france');
     const drapeauBelgique = document.getElementById('drapeau-belgique');
 
-    // Sélecteur de personnage (issue #440, lot D). ``zonePersonnage``
-    // contient tout le bloc (sélecteur, textes d'explication et bouton
-    // « Les personnages » ci-dessous) : la masquer suffit à masquer le bloc
-    // entier quand moins de deux personnages sont actifs (issue #461, voir
-    // appliquerVisibilitePersonnages).
-    const zonePersonnage = document.getElementById('zone-personnage');
-    const selectPersonnage = document.getElementById('select-personnage');
-    const descriptionPersonnage = document.getElementById('description-personnage');
-    // Explication de la restriction de niveaux du personnage choisi (issue
-    // #447, lot G, point 2).
-    const explicationNiveauxPersonnage = document.getElementById('explication-niveaux-personnage');
-    // Explication de la restriction de tailles de table (issue #449, lot I,
-    // point 2).
-    const explicationTaillesPersonnage = document.getElementById('explication-tailles-personnage');
-
-    // Fenêtre « Les personnages » (issue #442, lot F), contrôleur factorisé
-    // dans commun.js (même composant qu'à l'écran de jeu).
-    const btnLesPersonnages = document.getElementById('btn-les-personnages');
-    const modalePersonnages = window.Commun.creerModalePersonnages({
-        modale: document.getElementById('modale-personnages'),
-        liste: document.getElementById('liste-personnages'),
-        fermer: document.getElementById('btn-fermer-personnages'),
-    });
-
     // État
     let premierHumainAjoute = false;
-
-    // Personnages du registre + Aléatoire, pour afficher la description sous
-    // le sélecteur sans round-trip Python à chaque changement (issue #440,
-    // lot D). Peuplé une seule fois à l'initialisation (voir
-    // chargerPersonnages, appelée dans l'initialisation plus bas).
-    let personnagesDisponibles = [];
 
     // Disponibilité des niveaux (issue #369 lot C, rendu visuel issue #371
     // lot F) : { [label]: message } pour chaque niveau dont le vocabulaire IA
@@ -94,41 +64,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     // lancement (Béatrice ne doit pas cliquer, attendre, puis échouer).
     let niveauxIndisponibles = {};
 
-    // Disponibilité des niveaux pour le PERSONNAGE actuellement sélectionné
-    // (issue #447, lot G, point 2) : { [label]: message }, recalculé à chaque
-    // changement de sélection (voir appliquerDisponibiliteNiveauxPersonnage).
-    // Distinct de ``niveauxIndisponibles`` ci-dessus (vocabulaire IA, fixe
-    // pour toute la session) : ici un niveau grisé pour Opportuniste peut
-    // redevenir actif en choisissant Classique, sans round-trip Python
-    // supplémentaire pour le vocabulaire.
-    let niveauxIndisponiblesPersonnage = {};
-
-    // Dernier état « table pleine » connu (issue #299), mémorisé pour que le
-    // changement de personnage puisse réappliquer l'état des boutons de
-    // niveau sans attendre un nouvel ``obtenir_etat()``.
+    // Dernier état « table pleine » connu (issue #299), mémorisé pour que
+    // les boutons de niveau puissent être réappliqués sans attendre un
+    // nouvel ``obtenir_etat()``.
     let dernierPeutAjouterOrdinateur = true;
 
     /**
      * Applique l'état (activé/grisé/désactivé) de tous les boutons de niveau,
-     * combinant trois signaux indépendants : la table pleine (``peutAjouter``),
-     * le vocabulaire IA indisponible (``niveauxIndisponibles``, cliquable à
-     * dessein, voir plus bas) et le personnage sélectionné indisponible à ce
-     * niveau (``niveauxIndisponiblesPersonnage``, issue #447 lot G — celui-ci
-     * désactive réellement le bouton, contrairement au vocabulaire).
+     * combinant la table pleine (``peutAjouter``) et le vocabulaire IA
+     * indisponible (``niveauxIndisponibles``, cliquable à dessein, voir
+     * plus bas).
      */
     function appliquerEtatBoutonsNiveau() {
         document.querySelectorAll('.btn-niveau').forEach(btn => {
             const label = btn.dataset.niveau;
-            const messagePersonnage = niveauxIndisponiblesPersonnage[label];
-            btn.disabled = !dernierPeutAjouterOrdinateur || Boolean(messagePersonnage);
-            btn.classList.toggle('niveau-indisponible-personnage', Boolean(messagePersonnage));
-            if (messagePersonnage) {
-                btn.title = messagePersonnage;
-            } else if (niveauxIndisponibles[label]) {
-                btn.title = niveauxIndisponibles[label];
-            } else {
-                btn.title = '';
-            }
+            btn.disabled = !dernierPeutAjouterOrdinateur;
+            btn.title = niveauxIndisponibles[label] || '';
         });
     }
 
@@ -179,14 +130,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     typeLabel += ` (${niveauLabel})`;
                 }
 
-                // Personnage entre parenthèses après le prénom (issue #441) :
-                // vide pour Classique, auquel cas le prénom seul est affiché,
-                // comme avant les personnages.
-                const nomAffiche = window.Commun.nomAvecPersonnage(joueur.nom, joueur.personnage_libelle);
                 item.innerHTML = `
                     ${icone}
                     <div class="joueur-info">
-                        <div class="joueur-nom">${escapeHtml(nomAffiche)}</div>
+                        <div class="joueur-nom">${escapeHtml(joueur.nom)}</div>
                         <div class="joueur-type">${typeLabel}</div>
                     </div>
                     <button class="btn-retirer" title="Retirer" data-index="${index}">✕</button>
@@ -233,13 +180,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (etat.nb_humains > 0) {
             premierHumainAjoute = true;
         }
-
-        // Disponibilité du sélecteur de personnage selon la taille de table
-        // résultante (issue #449, lot I, point 2) : recalculée à chaque
-        // mise à jour de l'affichage, puisque la taille change à chaque
-        // ajout/retrait de joueur. Non attendue (fire-and-forget) : purement
-        // visuelle, elle ne doit pas retarder le reste du rendu.
-        appliquerDisponibilitePersonnageTable();
     }
 
     /**
@@ -511,140 +451,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 alert(messageIndisponible);
                 return;
             }
-            // Personnage choisi séparément du niveau (issue #440, lot D) :
-            // le sélecteur garde sa valeur courante entre deux ajouts, comme
-            // le ferait un réglage persistant — pas de modale intermédiaire,
-            // même esprit que le niveau.
-            const personnage = selectPersonnage.value || 'classique';
-            const result = await api.ajouter_ordinateur(niveau, personnage);
+            const result = await api.ajouter_ordinateur(niveau);
             if (result.succes) {
                 mettreAJourAffichage(result.etat);
-                // Remise à Classique d'un ordinateur déjà présent (issue
-                // #449, lot I, point 3) : la table vient de passer à trois
-                // joueurs ou plus, un message visible nomme le joueur
-                // concerné.
-                if (result.avertissements && result.avertissements.length) {
-                    alert(result.avertissements.join('\n'));
-                }
             } else {
                 alert(result.erreur);
             }
         });
-    });
-
-    /**
-     * Masque tout le bloc personnage (sélecteur, textes d'explication, lien
-     * « Les personnages ») dès que moins de deux personnages sont actifs
-     * dans le registre (issue #461) : à cette première diffusion, seul
-     * Classique est actif, donc choisir un personnage n'a plus aucun sens.
-     * Calculée côté Python depuis le registre
-     * (api.interface_personnages_visible()) : réactiver un second
-     * personnage y suffit pour faire réapparaître ce bloc, sans toucher à ce
-     * fichier. En cas d'échec de l'appel, masqué par prudence.
-     */
-    async function appliquerVisibilitePersonnages() {
-        let visible = false;
-        try {
-            visible = await api.interface_personnages_visible();
-        } catch (err) {
-            visible = false;
-        }
-        zonePersonnage.hidden = !visible;
-    }
-
-    /**
-     * Charge les personnages du registre (issue #440, lot D) et construit les
-     * <option> du sélecteur, Aléatoire toujours en dernier (déjà garanti par
-     * l'ordre renvoyé par api.obtenir_personnages()). Classique reste
-     * sélectionné par défaut : un joueur qui ne touche pas au sélecteur
-     * conserve le comportement d'avant son introduction.
-     */
-    async function chargerPersonnages() {
-        try {
-            personnagesDisponibles = await api.obtenir_personnages();
-        } catch (err) {
-            return;
-        }
-        selectPersonnage.innerHTML = '';
-        personnagesDisponibles.forEach(({ cle, prenom }) => {
-            const option = document.createElement('option');
-            option.value = cle;
-            option.textContent = prenom;
-            selectPersonnage.appendChild(option);
-        });
-        afficherDescriptionPersonnage();
-        await appliquerDisponibiliteNiveauxPersonnage();
-    }
-
-    /** Affiche la description du personnage actuellement sélectionné. */
-    function afficherDescriptionPersonnage() {
-        const choisi = personnagesDisponibles.find(
-            (p) => p.cle === selectPersonnage.value);
-        descriptionPersonnage.textContent = choisi ? choisi.description : '';
-    }
-
-    /**
-     * Grise les boutons de niveau où le personnage ACTUELLEMENT sélectionné
-     * n'a pas de sens, et affiche la courte explication sous le sélecteur
-     * (issue #447, lot G, point 2 — p. ex. « Disponible à partir de Facile »
-     * pour Opportuniste, ou le message dédié d'Aléatoire). Tous les niveaux
-     * restent actifs pour Classique (aucune restriction déclarée). Appelée au
-     * chargement initial et à chaque changement de sélection, pour une mise à
-     * jour immédiate.
-     */
-    async function appliquerDisponibiliteNiveauxPersonnage() {
-        const cle = selectPersonnage.value || 'classique';
-        let resultat;
-        try {
-            resultat = await api.obtenir_disponibilite_niveaux_personnage(cle);
-        } catch (err) {
-            return;
-        }
-        niveauxIndisponiblesPersonnage = {};
-        (resultat.niveaux || []).forEach(({ label, disponible, message }) => {
-            if (!disponible) {
-                niveauxIndisponiblesPersonnage[label] = message;
-            }
-        });
-        explicationNiveauxPersonnage.textContent = resultat.explication || '';
-        appliquerEtatBoutonsNiveau();
-    }
-
-    /**
-     * Désactive le sélecteur de personnage et affiche une explication
-     * courte dès que la table comporte déjà un ordinateur (issue #449, lot
-     * I, point 2) : ajouter un second ordinateur ferait passer la table à
-     * trois joueurs ou plus, où seul Classique est disponible dans le
-     * registre actuel. Forcé sur Classique le temps que le sélecteur reste
-     * désactivé. Appelée à chaque mise à jour de l'affichage (table pleine,
-     * ajout/retrait d'un joueur), pour refléter la taille de table courante.
-     */
-    async function appliquerDisponibilitePersonnageTable() {
-        let resultat;
-        try {
-            resultat = await api.obtenir_disponibilite_personnage_table();
-        } catch (err) {
-            return;
-        }
-        selectPersonnage.disabled = Boolean(resultat.restreint);
-        if (resultat.restreint && selectPersonnage.value !== 'classique') {
-            selectPersonnage.value = 'classique';
-            afficherDescriptionPersonnage();
-            await appliquerDisponibiliteNiveauxPersonnage();
-        }
-        explicationTaillesPersonnage.textContent = resultat.message || '';
-    }
-
-    selectPersonnage.addEventListener('change', async () => {
-        afficherDescriptionPersonnage();
-        await appliquerDisponibiliteNiveauxPersonnage();
-    });
-
-    // Fenêtre « Les personnages » (issue #442, lot F) : réutilise la liste déjà
-    // chargée par chargerPersonnages ci-dessus, pas de nouvel appel API. Sans
-    // partie en cours, aucune entrée n'est marquée « dans cette partie ».
-    btnLesPersonnages.addEventListener('click', () => {
-        modalePersonnages.afficher(personnagesDisponibles);
     });
 
     /**
@@ -1187,8 +1000,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.key === 'Escape') {
             if (!modaleHumain.hidden) {
                 cacherModale(modaleHumain);
-            } else if (!document.getElementById('modale-personnages').hidden) {
-                modalePersonnages.fermer();
             } else if (!vueReglages.hidden) {
                 masquerReglages();
             }
@@ -1210,12 +1021,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Contrôle de disponibilité des niveaux À L'AFFICHAGE (issue #369 lot C,
     // rendu visuel issue #371 lot F), pas seulement au lancement.
     await appliquerDisponibiliteNiveaux();
-    // Sélecteur de personnage (issue #440, lot D), construit depuis le
-    // registre dès l'affichage de l'accueil.
-    await chargerPersonnages();
-    // Masquage de tout le bloc personnage si moins de deux personnages sont
-    // actifs (issue #461) — après chargerPersonnages, sans en dépendre.
-    await appliquerVisibilitePersonnages();
 
     // Issue #434 : aucune configuration de partie ne doit démarrer sans
     // joueur humain présent (ou en cours de saisie). Le seeding automatique

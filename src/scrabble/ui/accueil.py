@@ -66,23 +66,6 @@ from scrabble.dictionnaire.dictionnaire import (
 )
 from scrabble.moteur.ia import Niveau, resoudre_palier
 from scrabble.moteur.partie import MAX_JOUEURS, Partie, creer_partie
-from scrabble.moteur.personnages import (
-    CLE_ALEATOIRE,
-    DESCRIPTION_ALEATOIRE,
-    MESSAGE_PERSONNAGES_RESERVES_DEUX_JOUEURS,
-    PERSONNAGES,
-    explication_disponibilite_niveaux,
-    interface_personnages_visible,
-    libelle_choix_accueil,
-    libelle_niveaux,
-    libelle_niveaux_aleatoire,
-    libelle_tailles,
-    libelle_tailles_aleatoire,
-    personnage_actif,
-    personnage_disponible_a_nb_joueurs,
-    personnage_disponible_a_niveau,
-    personnages_disponibles_a_nb_joueurs,
-)
 from scrabble.persistance.stockage import (
     demarrer_suivi,
     lister_parties,
@@ -94,7 +77,6 @@ from scrabble.ui import TAPIS_VERT
 from scrabble.ui.config_partie import (
     MAX_HUMAINS,
     MAX_ORDINATEURS,
-    PERSONNAGE_DEFAUT,
     ConfigPartie,
     JoueurConfig,
 )
@@ -357,10 +339,6 @@ class ApiAccueil:
                     "nom": j.nom,
                     "humain": j.humain,
                     "niveau": j.niveau.name if j.niveau else None,
-                    # Texte à afficher entre parenthèses après le prénom
-                    # (issue #441) : vide pour Classique (et pour un humain,
-                    # dont ``personnage`` reste à son défaut inexploité).
-                    "personnage_libelle": libelle_choix_accueil(j.personnage),
                     "avatar": (
                         avatar_principal
                         if (i == reference and avatar_principal)
@@ -413,193 +391,16 @@ class ApiAccueil:
             )
         return resultat
 
-    def obtenir_personnages(self) -> list[dict[str, Any]]:
-        """Options du sélecteur de personnage (issue #440, lot D).
+    def ajouter_ordinateur(self, niveau_label: str) -> dict[str, Any]:
+        """Ajoute un ordinateur avec le niveau donné.
 
-        Un choix par entrée ACTIVE de :data:`~scrabble.moteur.personnages.PERSONNAGES`
-        (dans l'ordre d'insertion du registre, donc Classique en tête — un
-        personnage inactif en est exclu, issue #459), puis « Aléatoire »
-        toujours en dernier. Construite dynamiquement depuis le registre :
-        un personnage ajouté plus tard au module ``personnages`` apparaît ici
-        sans aucune autre modification de l'accueil.
-
-        Chaque entrée est ``{"cle", "prenom", "description", "niveaux_label",
-        "tailles_label"}`` — le JS affiche la description sous le sélecteur
-        quand son option est choisie. La description d'« Aléatoire »
-        (:data:`~scrabble.moteur.personnages.DESCRIPTION_ALEATOIRE`) est un
-        texte de mystère qui ne révèle rien de l'identité tirée.
-        ``niveaux_label`` (issue #447, lot G, point 5) est le texte des
-        niveaux où le personnage est disponible (« Tous les niveaux », ou
-        « Facile à Champion du monde ») et ``tailles_label`` (issue #449, lot
-        I, point 5) le texte des tailles de table où il est disponible
-        (« Toutes les parties », ou « Parties à deux joueurs ») : même champs
-        et même présentation que la fenêtre « Les personnages » en cours de
-        partie (:func:`~scrabble.moteur.personnages.lister_personnages`).
-
-        Liste vide (même Classique, même « Aléatoire ») dès que
-        :func:`~scrabble.moteur.personnages.interface_personnages_visible` est
-        fausse (issue #461) : moins de deux personnages actifs, plus aucun
-        choix n'a de sens — le JS masque alors tout le sélecteur et le lien
-        « Les personnages » (voir :meth:`interface_personnages_visible`).
-        """
-        if not interface_personnages_visible():
-            return []
-        resultat = [
-            {
-                "cle": personnage.cle,
-                "prenom": personnage.prenom,
-                "description": personnage.description,
-                "niveaux_label": libelle_niveaux(personnage),
-                "tailles_label": libelle_tailles(personnage),
-            }
-            for personnage in PERSONNAGES.values()
-            if personnage.actif
-        ]
-        resultat.append(
-            {
-                "cle": CLE_ALEATOIRE,
-                "prenom": "Aléatoire",
-                "description": DESCRIPTION_ALEATOIRE,
-                "niveaux_label": libelle_niveaux_aleatoire(),
-                "tailles_label": libelle_tailles_aleatoire(),
-            }
-        )
-        return resultat
-
-    def interface_personnages_visible(self) -> bool:
-        """Vrai si l'interface liée aux personnages doit être affichée (issue #461).
-
-        Simple délégation à :func:`~scrabble.moteur.personnages.
-        interface_personnages_visible` (moins de deux personnages actifs dans
-        le registre → interface entièrement masquée), exposée au JS pour
-        qu'il masque le sélecteur de personnage et le lien « Les personnages »
-        dès le chargement de l'accueil, sans attendre un premier appel à
-        :meth:`obtenir_personnages`.
-        """
-        return interface_personnages_visible()
-
-    def obtenir_disponibilite_niveaux_personnage(
-        self, personnage_cle: str
-    ) -> dict[str, Any]:
-        """Disponibilité de chaque niveau pour ``personnage_cle`` (issue #447, lot G).
-
-        Distinct de :meth:`obtenir_disponibilite_niveaux` (qui porte sur la
-        disponibilité du **vocabulaire IA** d'un niveau, indépendante du
-        personnage) : ce contrôle-ci grise les niveaux où le personnage
-        choisi n'a pas de sens (Opportuniste à Débutant, Aléatoire à un niveau
-        où moins de deux personnages sont disponibles). Les deux contrôles se
-        combinent côté JS (un niveau peut être indisponible pour l'une ou
-        l'autre raison, voire les deux).
-
-        Renvoie ``{"niveaux": [{"label", "disponible", "message"}, ...],
-        "explication": str}`` — ``explication`` est le texte court à afficher
-        sous le sélecteur (:func:`~scrabble.moteur.personnages.
-        explication_disponibilite_niveaux`, p. ex. « Disponible à partir de
-        Facile »), vide quand le personnage est disponible à tous les
-        niveaux (Classique, ou tout personnage sans restriction déclarée).
-        Une clé de personnage inconnue renvoie tous les niveaux disponibles
-        (défense en profondeur : le contrôle réel a lieu à
-        :meth:`ajouter_ordinateur`).
-        """
-        explication = explication_disponibilite_niveaux(personnage_cle)
-        niveaux = []
-        for label, niveau in NIVEAUX_LABELS.items():
-            disponible = personnage_disponible_a_niveau(personnage_cle, niveau)
-            niveaux.append(
-                {
-                    "label": label,
-                    "disponible": disponible,
-                    "message": None if disponible else (explication or None),
-                }
-            )
-        return {"niveaux": niveaux, "explication": explication}
-
-    def obtenir_disponibilite_personnage_table(self) -> dict[str, Any]:
-        """Disponibilité du sélecteur de personnage selon la taille de table
-        résultante (issue #449, lot I, point 2).
-
-        ``taille_resultante`` est le nombre total de joueurs qu'aurait la
-        table si un ordinateur était ajouté maintenant (``nb_total + 1``) —
-        c'est cette taille, pas la taille actuelle, qui détermine si un
-        personnage autre que Classique a un sens pour le PROCHAIN
-        ordinateur. Tant qu'aucun ordinateur n'est encore présent
-        (``taille_resultante == 2``), le choix reste possible comme
-        aujourd'hui ; dès que la table compte déjà un ordinateur
-        (``taille_resultante >= 3``), seul Classique reste disponible selon
-        le registre actuel (Opportuniste et Chasseur de scrabbles réservés à
-        deux joueurs).
-
-        Renvoie ``{"restreint": bool, "message": str}`` — ``restreint`` vrai
-        dès qu'au plus un personnage (Classique) est disponible à
-        ``taille_resultante``, ``message`` étant alors
-        :data:`~scrabble.moteur.personnages.
-        MESSAGE_PERSONNAGES_RESERVES_DEUX_JOUEURS`.
-        """
-        taille_resultante = self.config_partie.nb_total + 1
-        restreint = taille_resultante >= 2 and (
-            len(personnages_disponibles_a_nb_joueurs(taille_resultante)) <= 1
-        )
-        return {
-            "restreint": restreint,
-            "message": MESSAGE_PERSONNAGES_RESERVES_DEUX_JOUEURS if restreint else "",
-        }
-
-    def ajouter_ordinateur(
-        self, niveau_label: str, personnage_cle: str = PERSONNAGE_DEFAUT
-    ) -> dict[str, Any]:
-        """Ajoute un ordinateur avec le niveau et le personnage donnés.
-
-        ``personnage_cle`` (issue #440, lot D) a un défaut rétro-compatible
-        (« classique », comportement inchangé pour tout appel qui ne le
-        renseigne pas) : une clé de :data:`~scrabble.moteur.personnages.
-        PERSONNAGES` ou :data:`~scrabble.moteur.personnages.CLE_ALEATOIRE`.
-        L'identité réelle d'un choix « Aléatoire » n'est tirée qu'au lancement
-        de la partie (:meth:`lancer_partie`) — ici on ne fait que mémoriser le
-        choix.
-
-        Le prénom attribué (issue #441) vient toujours du tirage habituel des
-        prénoms d'ordinateur (:func:`~scrabble.ui.noms_ordinateur.
-        tirer_prenoms`), quel que soit le personnage choisi : le prénom ne
-        révèle donc jamais le personnage (voir :func:`~scrabble.moteur.
-        personnages.libelle_choix_accueil` pour l'affichage entre parenthèses
-        côté UI).
+        Le prénom attribué vient du tirage habituel des prénoms d'ordinateur
+        (:func:`~scrabble.ui.noms_ordinateur.tirer_prenoms`).
 
         Refuse un niveau dont le vocabulaire IA est indisponible (issue #369,
         point 5, défense en profondeur : le bouton correspondant doit déjà
         être désactivé à l'accueil, lot F) avec le message dédié
         (:func:`_disponibilite_niveau`).
-
-        Refuse aussi une combinaison personnage/niveau non disponible (issue
-        #447, lot G, point 3 : contrôle côté serveur, défense en profondeur —
-        les boutons de niveau concernés doivent déjà être désactivés à
-        l'accueil pour le personnage choisi, voir
-        :meth:`obtenir_disponibilite_niveaux_personnage`), avec un message
-        dédié nommant le personnage et le niveau. Un appel qui ne renseigne
-        pas ``personnage_cle`` (défaut « classique », toujours disponible
-        partout) continue de fonctionner sans aucun changement.
-
-        Refuse de même une combinaison personnage/taille de table non
-        disponible pour le personnage demandé (issue #449, lot I, point 4 :
-        contrôle côté serveur, défense en profondeur — le sélecteur doit déjà
-        être désactivé à l'accueil, voir
-        :meth:`obtenir_disponibilite_personnage_table`), avec un message
-        dédié.
-
-        Refuse aussi un personnage inactif (issue #459, voir
-        :attr:`~scrabble.moteur.personnages.Personnage.actif`) avec un
-        message dédié — contrôle qui précède celui de niveau/taille de table
-        ci-dessus, défense en profondeur : le sélecteur ne doit déjà plus le
-        proposer du tout (:meth:`obtenir_personnages`). N'affecte jamais
-        « Aléatoire » (toujours actif lui-même, voir
-        :func:`~scrabble.moteur.personnages.personnage_actif`).
-
-        Si l'ajout fait passer la table à trois joueurs ou plus, tout
-        ordinateur déjà présent avec un personnage autre que Classique est
-        remis à Classique (issue #449, lot I, point 3) : ces personnages ne
-        sont plus disponibles à cette taille, et retirer ensuite un
-        ordinateur ne les rétablit pas automatiquement. Le résultat porte
-        alors un champ ``avertissements`` (liste de messages, un par joueur
-        concerné) que le JS doit afficher.
         """
         if not self.config_partie.peut_ajouter_ordinateur():
             return {
@@ -612,75 +413,15 @@ class ApiAccueil:
         disponible, message = _disponibilite_niveau(niveau)
         if not disponible:
             return {"succes": False, "erreur": message}
-        if personnage_cle != CLE_ALEATOIRE and personnage_cle not in PERSONNAGES:
-            return {
-                "succes": False,
-                "erreur": f"Personnage inconnu : {personnage_cle}",
-            }
-        if not personnage_actif(personnage_cle):
-            return {
-                "succes": False,
-                "erreur": f"{PERSONNAGES[personnage_cle].prenom} n'est pas disponible actuellement.",
-            }
-        if not personnage_disponible_a_niveau(personnage_cle, niveau):
-            nom_affiche = (
-                "Aléatoire"
-                if personnage_cle == CLE_ALEATOIRE
-                else PERSONNAGES[personnage_cle].prenom
-            )
-            return {
-                "succes": False,
-                "erreur": (
-                    f"{nom_affiche} n'est pas disponible au niveau "
-                    f"{_LIBELLES_NIVEAUX.get(niveau, niveau.name)}."
-                ),
-            }
-        # ``taille_resultante`` (issue #449, lot I) : nombre total de joueurs
-        # qu'aurait la table après cet ajout. Avant le premier joueur humain
-        # (``< 2``, cas de tests unitaires qui ajoutent un ordinateur isolé,
-        # sans table réelle), aucune restriction ne s'applique encore — il
-        # n'y a tout simplement pas encore de « taille de table ».
-        taille_resultante = self.config_partie.nb_total + 1
-        if taille_resultante >= 2 and not personnage_disponible_a_nb_joueurs(
-            personnage_cle, taille_resultante
-        ):
-            nom_affiche = (
-                "Aléatoire"
-                if personnage_cle == CLE_ALEATOIRE
-                else PERSONNAGES[personnage_cle].prenom
-            )
-            return {
-                "succes": False,
-                "erreur": (
-                    f"{nom_affiche} n'est pas disponible pour une table de "
-                    f"{taille_resultante} joueurs. "
-                    f"{MESSAGE_PERSONNAGES_RESERVES_DEUX_JOUEURS}"
-                ),
-            }
         noms_pris = self.config_partie.noms_utilises()
         try:
             nom = tirer_prenoms(1, noms_pris)[0]
         except Exception as e:  # noqa: BLE001 - tirer_prenoms peut échouer de façons diverses ; l'erreur est journalisée puis remontée au JS
             journal.erreur("Accueil : échec du tirage de prénom d'ordinateur.", e)
             return {"succes": False, "erreur": f"Impossible de tirer un prénom : {e}"}
-        avertissements = []
-        if taille_resultante >= 3:
-            for joueur in self.config_partie.joueurs:
-                if not joueur.humain and joueur.personnage != "classique":
-                    avertissements.append(
-                        f"Personnage de {joueur.nom} remis à Classique : "
-                        f"{MESSAGE_PERSONNAGES_RESERVES_DEUX_JOUEURS}"
-                    )
-                    joueur.personnage = "classique"
-        self.config_partie.ajouter_ordinateur(nom, niveau, personnage_cle)
-        journal.info(
-            f"Accueil : ordinateur ajouté ({nom}, niveau {niveau.name}, "
-            f"personnage {personnage_cle})."
-        )
-        resultat = {"succes": True, "etat": self.obtenir_etat()}
-        if avertissements:
-            resultat["avertissements"] = avertissements
-        return resultat
+        self.config_partie.ajouter_ordinateur(nom, niveau)
+        journal.info(f"Accueil : ordinateur ajouté ({nom}, niveau {niveau.name}).")
+        return {"succes": True, "etat": self.obtenir_etat()}
 
     def retirer_joueur(self, index: int) -> dict[str, Any]:
         """Retire le joueur à l'index donné."""
@@ -838,30 +579,6 @@ class ApiAccueil:
                 "succes": False,
                 "erreur": "Il faut au moins un joueur humain pour lancer la partie.",
             }
-        # Dernière vérification avant lancement (issue #449, lot I, point 4,
-        # défense en profondeur) : un personnage affecté à un ordinateur ne
-        # doit jamais démarrer sur une taille de table qui ne le permet pas.
-        # Ne devrait se déclencher que si la configuration a été manipulée
-        # hors du chemin normal de l'accueil (``ajouter_ordinateur`` refuse
-        # déjà toute combinaison invalide dès l'ajout).
-        taille_table = self.config_partie.nb_total
-        for joueur in self.config_partie.joueurs:
-            if joueur.humain:
-                continue
-            if not personnage_disponible_a_nb_joueurs(joueur.personnage, taille_table):
-                if joueur.personnage == CLE_ALEATOIRE:
-                    nom_affiche = "Aléatoire"
-                elif joueur.personnage in PERSONNAGES:
-                    nom_affiche = PERSONNAGES[joueur.personnage].prenom
-                else:
-                    nom_affiche = joueur.personnage
-                return {
-                    "succes": False,
-                    "erreur": (
-                        f"{nom_affiche} ({joueur.nom}) n'est pas disponible pour "
-                        f"une table de {taille_table} joueurs."
-                    ),
-                }
         try:
             noms_humains = [
                 j.nom for j in self.config_partie.joueurs if j.humain
@@ -869,13 +586,6 @@ class ApiAccueil:
             noms_ia = [j.nom for j in self.config_partie.joueurs if not j.humain]
             niveaux_ia = [
                 j.niveau for j in self.config_partie.joueurs if not j.humain
-            ]
-            # Personnage choisi par ordinateur (issue #440, lot D) : un choix
-            # « Aléatoire » n'est résolu en identité réelle qu'ici, dans
-            # ``creer_partie`` — jamais avant (voir ``ApiAccueil.
-            # ajouter_ordinateur``).
-            personnages_ia = [
-                j.personnage for j in self.config_partie.joueurs if not j.humain
             ]
             # Hasard de jeu (graine de partie), jamais un secret.
             graine = random.randint(0, 2**31 - 1)  # nosec B311
@@ -927,7 +637,6 @@ class ApiAccueil:
                 nb_ia=len(noms_ia),
                 noms_ia=noms_ia,
                 niveaux_ia=niveaux_ia,
-                personnages_ia=personnages_ia,
                 graine=graine,
                 tirage_ordre=True,
                 bonus_fin_partie=bonus_fin_partie,

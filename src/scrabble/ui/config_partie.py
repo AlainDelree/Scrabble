@@ -23,30 +23,13 @@ MAX_HUMAINS = 1
 MAX_ORDINATEURS = 3
 
 
-#: Personnage par défaut d'un ordinateur (issue #440, lot D) : Classique,
-#: pour que le comportement d'un joueur qui ne touche pas au sélecteur de
-#: personnage reste celui d'avant l'introduction de ce sélecteur (profil
-#: vide, bit à bit identique à l'absence de personnage).
-PERSONNAGE_DEFAUT = "classique"
-
-
 @dataclass
 class JoueurConfig:
-    """Configuration d'un joueur avant création de la partie.
-
-    ``personnage`` (issue #440, lot D) ne concerne que les ordinateurs : une
-    clé de :data:`~scrabble.moteur.personnages.PERSONNAGES`, ou
-    :data:`~scrabble.moteur.personnages.CLE_ALEATOIRE` tant que la partie n'a
-    pas encore été lancée (le tirage réel n'a lieu qu'à
-    :meth:`~scrabble.ui.accueil.ApiAccueil.lancer_partie`, voir
-    :func:`~scrabble.moteur.partie.creer_partie`). Ignoré pour un joueur
-    humain.
-    """
+    """Configuration d'un joueur avant création de la partie."""
 
     nom: str
     humain: bool = True
     niveau: Niveau | None = None
-    personnage: str = PERSONNAGE_DEFAUT
 
 
 @dataclass
@@ -108,15 +91,11 @@ class ConfigPartie:
         self.joueurs.append(JoueurConfig(nom=nom, humain=True))
         return True
 
-    def ajouter_ordinateur(
-        self, nom: str, niveau: Niveau, personnage: str = PERSONNAGE_DEFAUT
-    ) -> bool:
+    def ajouter_ordinateur(self, nom: str, niveau: Niveau) -> bool:
         """Ajoute un ordinateur si possible. Retourne le succès."""
         if not self.peut_ajouter_ordinateur():
             return False
-        self.joueurs.append(
-            JoueurConfig(nom=nom, humain=False, niveau=niveau, personnage=personnage)
-        )
+        self.joueurs.append(JoueurConfig(nom=nom, humain=False, niveau=niveau))
         return True
 
     def retirer(self, index: int) -> bool:

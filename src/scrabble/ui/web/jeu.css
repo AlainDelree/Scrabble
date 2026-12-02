@@ -140,8 +140,7 @@ body {
    pastilles côte à côte : plutôt que de laisser le simple ``flex-wrap`` décider
    des retours (issue #186), on impose deux rangées via des conteneurs
    ``.zone-systeme-ligne`` :
-     - Ligne 1 : Retour au menu · Resynchroniser (icône seule) · Sac ·
-       Les personnages (issue #442, lot F) ;
+     - Ligne 1 : Retour au menu · Resynchroniser (icône seule) · Sac ;
      - Ligne 2 : loupe (vérification dictionnaire) · Derniers coups.
    La section elle-même reste une colonne (héritée de .zone-gauche) empilant ces
    deux rangées. */
@@ -636,32 +635,6 @@ body {
 }
 
 .evaluation-score-moyenne {
-    font-size: 0.78rem;
-    color: var(--couleur-secondaire, #5d4037);
-}
-
-/* Révélation des personnages tirés « Aléatoire » (issue #440, lot D) : même
-   discrétion que le bloc d'évaluation ci-dessus, vide (donc invisible, pas de
-   place réservée) en l'absence de tirage Aléatoire dans la partie. */
-.revelations-personnages {
-    max-width: 420px;
-    padding: 6px 14px;
-    margin: 8px auto 0;
-    background: var(--couleur-fond, #f5f5f0);
-    border-radius: 10px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-    text-align: center;
-    line-height: 1.35;
-}
-
-.revelations-personnages-titre {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--couleur-primaire, #2e7d32);
-    margin-bottom: 2px;
-}
-
-.revelations-personnages-ligne {
     font-size: 0.78rem;
     color: var(--couleur-secondaire, #5d4037);
 }
@@ -2065,12 +2038,11 @@ body {
        Valeur recalculée par l'issue #478 (point 1) : 36px, la hauteur commune
        désormais imposée à Retour/Sac/Coups (voir plus bas), et non plus 48px.
        Cette hauteur n'est fiable QUE parce que la barre est garantie à une
-       seule rangée en toutes circonstances (« Les personnages » en est retiré
-       plus bas, pour le même motif que le bouton « ↻ Resynchroniser » déjà
-       écarté par #477) : sans cette garantie, un deuxième bouton visible
-       repliait la barre sur 2 lignes (80px réels) tandis que le plateau,
-       collant à seulement 48px du haut, venait recouvrir entièrement cette
-       2e ligne une fois la page défilée (bogue constaté en vérification
+       seule rangée en toutes circonstances (le bouton « ↻ Resynchroniser »
+       en est écarté par #477) : sans cette garantie, un deuxième bouton
+       visible repliait la barre sur 2 lignes (80px réels) tandis que le
+       plateau, collant à seulement 48px du haut, venait recouvrir entièrement
+       cette 2e ligne une fois la page défilée (bogue constaté en vérification
        Playwright, corrigé en même temps que cette valeur). */
     :root {
         --barre-portrait-haut: 36px;
@@ -2218,32 +2190,10 @@ body {
 
     /* Point 5 : le bouton « ↻ Resynchroniser » quitte la barre en portrait —
        visible, il repliait la barre système sur 2 lignes dès 360px de large
-       (vérifié en Playwright, issue #512), pour le même motif structurel que
-       « Les personnages » ci-dessous (hauteur fixe --barre-portrait-haut) —
-       jeu.js inchangé, le bouton reste tel quel ≥481px. */
+       (vérifié en Playwright, issue #512), cassant la hauteur fixe
+       --barre-portrait-haut — jeu.js inchangé, le bouton reste tel quel
+       ≥481px. */
     #btn-rafraichir {
-        display: none;
-    }
-
-    /* Issue #478, point 1 (suite) : « Les personnages » quitte lui aussi la
-       barre en portrait, pour le même motif structurel que ci-dessus — pas
-       remplacé cette fois (fonctionnalité annexe, sans équivalent nécessaire
-       sur téléphone), ``jeu.js`` inchangé, le bouton reste affiché tel quel
-       ≥481px. Nécessaire pour que la ligne 1 de ``.zone-systeme-ligne``
-       tienne TOUJOURS sur une seule rangée de 36px (voir la règle de hauteur
-       commune plus bas) : avec ce bouton visible (dès que 2 personnages sont
-       actifs, le cas courant dès qu'un ordinateur a un nom — pas un cas
-       rare), la colonne 1 (``1fr``, trop étroite pour les 3 boutons) le
-       repliait sur une 2e ligne, portant la barre système à 80px. Or
-       ``--barre-portrait-haut`` (ci-dessus, décalage ``top`` du plateau
-       collant) est une valeur FIXE : avec la barre à 80px mais le plateau
-       collant seulement à 48px du haut, le plateau recouvrait entièrement
-       cette 2e ligne une fois la page défilée (bogue constaté en
-       vérification Playwright — bouton « Personnages » totalement invisible
-       après défilement). Le masquer ici garantit une barre à une seule
-       rangée en toutes circonstances, donc une hauteur FIXE et prévisible
-       pour ``--barre-portrait-haut``. */
-    #btn-les-personnages {
         display: none;
     }
 

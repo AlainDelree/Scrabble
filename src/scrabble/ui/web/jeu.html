@@ -6,9 +6,6 @@
     <title>Scrabble - Plateau</title>
     <link rel="stylesheet" href="commun.css">
     <link rel="stylesheet" href="jeu.css">
-    <!-- Fenêtre « Les personnages » (issue #442, lot F) : styles communs à
-         l'accueil et au jeu, voir personnages.css (issue #443, lot F bis). -->
-    <link rel="stylesheet" href="personnages.css">
 </head>
 <!-- ``jeu-en-init`` masque le plateau/les fiches/le décor DÈS le premier rendu,
      avant même l'exécution de jeu.js : évite le flash du plateau au lancement
@@ -58,8 +55,7 @@
                  regrouper les pastilles côte à côte au lieu de les empiler. Deux
                  conteneurs ``.zone-systeme-ligne`` (rangées flex) portent le
                  découpage :
-                   - Ligne 1 : Retour au menu · Resynchroniser (icône seule) · Sac ·
-                     Les personnages (issue #442, lot F) ;
+                   - Ligne 1 : Retour au menu · Resynchroniser (icône seule) · Sac ;
                    - Ligne 2 : menu joker (masqué hors pose de joker).
                  Contenu et id strictement inchangés — seul le regroupement change. -->
             <section class="zone-gauche zone-systeme" aria-label="Actions système">
@@ -91,9 +87,8 @@
                          Masqué en portrait étroit (≤480px, issue #477, point 5) :
                          visible, il repliait la barre système sur 2 lignes dès 360px
                          de large (vérifié en Playwright, issue #512), cassant la
-                         hauteur fixe de la barre (même motif que « Les personnages »,
-                         voir jeu.css) — jeu.js inchangé, ce bouton reste affiché tel
-                         quel sur grand écran. -->
+                         hauteur fixe de la barre — jeu.js inchangé, ce bouton reste
+                         affiché tel quel sur grand écran. -->
                     <button id="btn-rafraichir" class="btn btn-secondaire btn-utilitaire btn-icone-seule"
                             aria-label="Resynchroniser"
                             title="Recharger l'affichage depuis le moteur (en cas de doute sur la synchronisation)">
@@ -107,20 +102,6 @@
                         <span class="sac-nombre" id="sac-nombre">—</span>
                         <span class="sac-label">lettres</span>
                     </div>
-
-                    <!-- Bouton « Les personnages » (issue #442, lot F) : ouvre la
-                         même fenêtre qu'à l'accueil, sans effet sur l'état de la
-                         partie, le tour en cours ni la sauvegarde. Masqué par
-                         jeu.js dès l'initialisation tant que moins de deux
-                         personnages sont actifs dans le registre (issue #461,
-                         api.interface_personnages_visible()) : pas de
-                         ``hidden`` statique ici, pour qu'il réapparaisse
-                         automatiquement sans toucher au HTML si un second
-                         personnage est réactivé. -->
-                    <button id="btn-les-personnages" class="btn btn-secondaire btn-utilitaire"
-                            title="Voir la liste des personnages et leurs particularités">
-                        🎭 Personnages
-                    </button>
                 </div>
 
                 <!-- Ligne 2 : le menu joker (masqué tant qu'aucun joker n'est en
@@ -437,25 +418,6 @@
         </div>
     </div>
 
-    <!-- Fenêtre « Les personnages » (issue #442, lot F) : liste de tous les
-         personnages du registre avec leur description, ouvrable depuis
-         l'écran de jeu comme depuis l'accueil (même composant, voir
-         creerModalePersonnages dans commun.js). En jeu, les personnages
-         choisis à l'avance par les adversaires sont signalés « Dans cette
-         partie » — jamais un personnage tiré au hasard, pour ne rien
-         laisser deviner avant la révélation finale. Ouverture/fermeture
-         sans effet sur la partie : simple lecture (ApiJeu.obtenir_personnages). -->
-    <div id="modale-personnages" class="modale" hidden>
-        <div class="modale-contenu modale-personnages-contenu" role="dialog" aria-modal="true"
-             aria-labelledby="modale-personnages-titre">
-            <h3 id="modale-personnages-titre">Les personnages</h3>
-            <div id="liste-personnages" class="liste-personnages"></div>
-            <div class="modale-actions">
-                <button id="btn-fermer-personnages" class="btn btn-secondaire">Fermer</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modale générique de confirmation avant une action de tour irréversible
          (issue #139) : « Passer son tour » et « Remettre toutes ses lettres et
          passer » ne déclenchent leur appel API qu'après confirmation, pour éviter
@@ -494,11 +456,6 @@
             <div id="modale-fin-message" class="bandeau-fin-message"></div>
             <div id="modale-fin-classement"></div>
             <div id="modale-fin-evaluation"></div>
-            <!-- Révélation des personnages tirés « Aléatoire » (issue #440, lot D) :
-                 qui se cachait derrière chaque ordinateur dont le personnage n'était
-                 pas annoncé. Vide (donc invisible) pour une partie sans tirage
-                 Aléatoire, ou pour un personnage choisi explicitement. -->
-            <div id="modale-fin-revelations"></div>
             <div class="modale-actions modale-fin-actions">
                 <button id="fin-retour-menu" class="btn btn-secondaire">
                     🏠 Retour au menu

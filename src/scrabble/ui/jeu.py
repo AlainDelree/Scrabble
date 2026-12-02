@@ -49,18 +49,13 @@ from scrabble.dictionnaire.dictionnaire import (
     desaccentuer,
     normaliser_mot,
 )
-from scrabble.moteur.ia import Niveau, ProfilPersonnage
+from scrabble.moteur.ia import Niveau
 from scrabble.moteur.ordre import determiner_ordre_jeu
 from scrabble.moteur.partie import (
     ActionInvalide,
     EntreeHistorique,
     Joueur,
     Partie,
-)
-from scrabble.moteur.personnages import (
-    interface_personnages_visible,
-    lister_personnages,
-    profil_pour_niveau,
 )
 from scrabble.moteur.plateau_partie import (
     Coup,
@@ -94,7 +89,6 @@ from scrabble.ui.serialisation_jeu import (
     index_humain_reference,
     index_panneau_interactif,
     obtenir_detail_coup,
-    revelations_personnages,
     serialiser_case,
     serialiser_chevalet,
     serialiser_dernier_coup,
@@ -125,7 +119,6 @@ __all__ = [
     "index_humain_reference",
     "index_panneau_interactif",
     "obtenir_detail_coup",
-    "revelations_personnages",
     "serialiser_case",
     "serialiser_chevalet",
     "serialiser_dernier_coup",
@@ -512,31 +505,6 @@ def passer_tour(partie: Partie, id_partie: int | None) -> dict[str, Any]:
     return {"succes": True, "etat": etat_public(partie, id_partie)}
 
 
-def _profil_joueur_ia(joueur: Joueur) -> ProfilPersonnage | None:
-    """Résout le ``ProfilPersonnage`` du personnage choisi par ``joueur`` (issue #440, lot D).
-
-    ``joueur.personnage`` vide — défaut historique ou ancienne sauvegarde
-    sans personnage (voir :func:`scrabble.persistance.stockage.
-    _reconstruire_joueurs`) — renvoie ``None`` : exactement le comportement
-    d'avant l'introduction du sélecteur de personnage à l'accueil. Une clé
-    devenue inconnue (défense en profondeur ; le registre n'est jamais réduit
-    en pratique) retombe aussi sur ``None`` plutôt que de faire planter un
-    tour d'IA.
-
-    Résout via :func:`~scrabble.moteur.personnages.profil_pour_niveau`
-    (issue #451, lot H ter), pas via l'accès direct ``.profil``, pour que les
-    surcharges par niveau (p. ex. ``part_vocabulaire_long`` de Chasseur de
-    scrabbles) s'appliquent en jeu réel avec le niveau de ``joueur`` — sans
-    effet pour tout personnage qui n'en déclare pas (voir sa docstring).
-    """
-    if not joueur.personnage:
-        return None
-    try:
-        return profil_pour_niveau(joueur.personnage, joueur.niveau)
-    except KeyError:
-        return None
-
-
 def jouer_tours_ia_ui(partie: Partie, id_partie: int | None) -> dict[str, Any]:
     """Joue **un seul** tour d'ordinateur puis renvoie l'état rafraîchi.
 
@@ -557,8 +525,7 @@ def jouer_tours_ia_ui(partie: Partie, id_partie: int | None) -> dict[str, Any]:
     """
     nb_tours = 0
     if not partie.terminee and not partie.joueur_courant().humain:
-        profil = _profil_joueur_ia(partie.joueur_courant())
-        partie.jouer_tour_ia(profil)
+        partie.jouer_tour_ia()
         nb_tours = 1
     return {
         "succes": True,
@@ -867,50 +834,6 @@ class ApiJeu(MixinDiffusion, MixinTirageOrdre, MixinTourEtFinPartie, MixinPose, 
         if self._partie is None:
             return self._erreur_aucune_partie()
         return self._etat_chevalet()
-
-    def obtenir_personnages(self) -> list[dict[str, Any]]:
-        """Options de la fenêtre « Les personnages » en cours de partie (issue #442, lot F).
-
-        Même liste que l'accueil (:func:`~scrabble.moteur.personnages.
-        lister_personnages`), avec en plus le repérage ``dans_la_partie``
-        pour les personnages choisis À L'AVANCE par un adversaire de la
-        partie en cours — jamais pour un personnage tiré au hasard
-        (``Joueur.personnage_aleatoire``), afin que la fenêtre ne révèle
-        jamais le résultat d'un tirage avant la fin de la partie. Lecture
-        pure : n'altère ni le tour en cours, ni la partie, ni la sauvegarde.
-        Liste simplement construite (vide écartée) si aucune partie n'est
-        chargée : un getter listé simplifie l'appelant JS.
-
-        L'entrée « Aléatoire » elle-même (issue #443, lot F bis) est marquée
-        dès qu'au moins un adversaire a été RÉGLÉ sur Aléatoire, sans jamais
-        révéler le personnage réellement tiré — déjà visible via le libellé
-        « (Aléatoire) » affiché à côté du prénom de cet adversaire.
-        """
-        cles_dans_partie: frozenset[str] = frozenset()
-        aleatoire_dans_partie = False
-        if self._partie is not None:
-            adversaires = [
-                joueur for joueur in self._partie.joueurs if not joueur.humain
-            ]
-            cles_dans_partie = frozenset(
-                joueur.personnage
-                for joueur in adversaires
-                if joueur.personnage and not joueur.personnage_aleatoire
-            )
-            aleatoire_dans_partie = any(
-                joueur.personnage_aleatoire for joueur in adversaires
-            )
-        return lister_personnages(cles_dans_partie, aleatoire_dans_partie)
-
-    def interface_personnages_visible(self) -> bool:
-        """Vrai si le bouton « Personnages » doit être affiché (issue #461).
-
-        Simple délégation à :func:`~scrabble.moteur.personnages.
-        interface_personnages_visible` (moins de deux personnages actifs dans
-        le registre → interface entièrement masquée), exposée au JS pour
-        masquer le bouton dès l'initialisation de l'écran de jeu.
-        """
-        return interface_personnages_visible()
 
     def obtenir_historique(self) -> list[dict[str, Any]]:
         """Liste des coups **sans** le détail du score, chargée à la demande.
