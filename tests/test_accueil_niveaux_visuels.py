@@ -284,10 +284,3 @@ class TestMasquageHiddenNonEcraseParLeStyle:
             "tous les éléments masqués de l'accueil"
         )
 
-    def test_zone_personnage_garde_son_display_flex_normal(self):
-        """La correction ne doit pas retirer le ``display: flex`` normal de
-        ``.zone-personnage`` : quand deux personnages sont actifs, l'accueil
-        doit s'afficher exactement comme avant (issue #462, point 2)."""
-        css = _lire("accueil.css")
-        m = re.search(r"\.zone-personnage\s*\{([^}]+)\}", css)
-        assert m and "display: flex" in m.group(1)

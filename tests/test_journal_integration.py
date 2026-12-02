@@ -553,7 +553,6 @@ class TestCycleSession:
                 "nom": "Alain",
                 "humain": True,
                 "niveau": None,
-                "personnage_libelle": "",
                 "avatar": None,
             }
         ]
