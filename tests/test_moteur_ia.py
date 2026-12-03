@@ -41,7 +41,6 @@ from scrabble.moteur.ia import (
     Niveau,
     _score_strategique,
     choisir_coup,
-    evaluer_coups,
     leave_value,
     resoudre_palier,
 )

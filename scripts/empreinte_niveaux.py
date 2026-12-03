@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Empreintes de référence des six niveaux IA, avant suppression des personnages (issue #513).
 
 Contexte

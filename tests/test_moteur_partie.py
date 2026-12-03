@@ -10,8 +10,6 @@ niveaux dans ``test_moteur_ia.py``).
 
 from __future__ import annotations
 
-import random
-
 import pytest
 
 from scrabble.dictionnaire.dictionnaire import Trie

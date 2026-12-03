@@ -52,6 +52,7 @@ malus.csv
 paliers_bas.csv
 paliers_bas.log
 avance_vs_champion.csv
+resultats_*.csv
 
 # Divers
 .pytest_cache/
