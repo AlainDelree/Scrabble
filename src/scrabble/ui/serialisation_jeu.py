@@ -20,7 +20,6 @@ from typing import Any
 
 from scrabble.config import AVATARS_DISPONIBLES, charger_config
 from scrabble.moteur.partie import EntreeHistorique, Joueur, Partie
-from scrabble.moteur.personnages import libelle_personnage_partie, obtenir_personnage
 from scrabble.moteur.plateau_partie import PlateauPartie
 from scrabble.moteur.score import DetailScore
 from scrabble.regles.lettres import JOKER, valeur_lettre
@@ -239,7 +238,6 @@ def serialiser_joueur_public(
     courant: bool,
     position: str | None = None,
     avatar: str | None = None,
-    reveler_personnage: bool = False,
 ) -> dict[str, Any]:
     """Sérialise les infos **publiques** d'un joueur (sans révéler ses lettres).
 
@@ -251,22 +249,10 @@ def serialiser_joueur_public(
     Python), la lecture de haut en bas suivant l'ordre de jeu (issue #195).
     ``avatar`` est l'identifiant du portrait SVG attribué (voir
     :func:`calculer_avatars`), également calculé côté Python.
-
-    ``personnage_libelle`` (issue #441) est le texte à afficher entre
-    parenthèses après ``nom`` — vide pour Classique (ou l'absence de
-    personnage) — voir :func:`~scrabble.moteur.personnages.
-    libelle_personnage_partie`. ``nom`` lui-même reste **toujours** le
-    prénom seul : seul l'affichage ajoute le personnage, ni l'historique des
-    coups ni les sauvegardes n'en sont affectés. ``reveler_personnage``
-    (``partie.terminee``, voir :func:`etat_public`) ne change le libellé que
-    pour un personnage tiré au hasard, révélé en fin de partie.
     """
     return {
         "index": index,
         "nom": joueur.nom,
-        "personnage_libelle": libelle_personnage_partie(
-            joueur.personnage, joueur.personnage_aleatoire, reveler_personnage
-        ),
         "humain": joueur.humain,
         "niveau": joueur.niveau.name if joueur.niveau is not None else None,
         "score": joueur.score,
@@ -391,42 +377,6 @@ def index_panneau_interactif(partie: Partie) -> int | None:
     return partie.index_courant if joueur.humain else None
 
 
-def revelations_personnages(partie: Partie) -> list[dict[str, Any]]:
-    """Identité des ordinateurs dont le personnage a été tiré au hasard (issue #440, lot D).
-
-    Renvoie une liste vide tant que la partie n'est pas terminée : l'identité
-    d'un choix « Aléatoire » (:attr:`~scrabble.moteur.partie.Joueur.
-    personnage_aleatoire`) ne doit jamais fuiter pendant la partie via
-    :func:`etat_public`, diffusé en continu. Une fois la partie terminée,
-    chaque entrée est ``{"nom", "personnage_prenom", "personnage_description"}``
-    — ``nom`` est le prénom affiché pendant toute la partie (celui tiré par
-    :func:`~scrabble.ui.noms_ordinateur.tirer_prenoms`, pas celui du
-    personnage, voir ``ApiAccueil.ajouter_ordinateur``), les deux autres
-    champs viennent du personnage réellement tiré
-    (:func:`~scrabble.moteur.personnages.obtenir_personnage`). Un personnage
-    choisi explicitement (``personnage_aleatoire`` faux) n'a rien à révéler :
-    son nom l'annonçait déjà pendant toute la partie.
-    """
-    if not partie.terminee:
-        return []
-    resultat = []
-    for joueur in partie.joueurs:
-        if joueur.humain or not joueur.personnage_aleatoire:
-            continue
-        try:
-            personnage = obtenir_personnage(joueur.personnage)
-        except KeyError:  # pragma: no cover - défense en profondeur
-            continue
-        resultat.append(
-            {
-                "nom": joueur.nom,
-                "personnage_prenom": personnage.prenom,
-                "personnage_description": personnage.description,
-            }
-        )
-    return resultat
-
-
 def etat_public(partie: Partie, id_partie: int | None) -> dict[str, Any]:
     """État complet de la partie **sans aucune identité de lettre de chevalet**.
 
@@ -480,7 +430,6 @@ def etat_public(partie: Partie, id_partie: int | None) -> dict[str, Any]:
                 index == partie.index_courant,
                 positions[index],
                 avatars[index],
-                reveler_personnage=partie.terminee,
             )
             for index, joueur in enumerate(partie.joueurs)
         ],
@@ -494,7 +443,6 @@ def etat_public(partie: Partie, id_partie: int | None) -> dict[str, Any]:
         "evaluation_score": (
             evaluer_score_total(partie.joueurs) if partie.terminee else None
         ),
-        "revelations_personnages": revelations_personnages(partie),
         "nb_historique": len(partie.historique),
         "dernier_coup": serialiser_dernier_coup(partie),
     }

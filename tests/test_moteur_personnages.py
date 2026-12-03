@@ -954,46 +954,6 @@ class TestInterfacePersonnagesVisible:
         que l'interface est masquée."""
         assert lister_personnages() == []
 
-    def test_obtenir_personnages_accueil_vide_par_defaut(self):
-        """Même règle côté sélecteur de l'accueil (:meth:`ApiAccueil.
-        obtenir_personnages`), qui construit sa propre liste depuis le
-        registre plutôt que de réutiliser :func:`lister_personnages`."""
-        from scrabble.ui.accueil import ApiAccueil
-
-        api = ApiAccueil()
-        assert api.obtenir_personnages() == []
-        assert api.interface_personnages_visible() is False
-
-    def test_obtenir_personnages_accueil_non_vide_si_interface_visible(
-        self, monkeypatch
-    ):
-        from dataclasses import replace
-
-        from scrabble.ui.accueil import ApiAccueil
-
-        monkeypatch.setitem(
-            PERSONNAGES, "opportuniste", replace(PERSONNAGES["opportuniste"], actif=True)
-        )
-        api = ApiAccueil()
-        cles = {p["cle"] for p in api.obtenir_personnages()}
-        assert cles == {"classique", "opportuniste", CLE_ALEATOIRE}
-        assert api.interface_personnages_visible() is True
-
-    def test_api_jeu_interface_personnages_visible_delegue_au_moteur(self, monkeypatch):
-        """Même délégation côté écran de jeu (:meth:`ApiJeu.
-        interface_personnages_visible`), qui pilote la visibilité du bouton
-        « Personnages »."""
-        from dataclasses import replace
-
-        from scrabble.ui.jeu import ApiJeu
-
-        api = ApiJeu()
-        assert api.interface_personnages_visible() is False
-        monkeypatch.setitem(
-            PERSONNAGES, "opportuniste", replace(PERSONNAGES["opportuniste"], actif=True)
-        )
-        assert api.interface_personnages_visible() is True
-
 
 # --------------------------------------------------------------------------- #
 # Chasseur de scrabbles (issue #448, lot H)

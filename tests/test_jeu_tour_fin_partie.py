@@ -15,7 +15,7 @@ import pytest
 from scrabble.dictionnaire.dictionnaire import Trie
 from scrabble.moteur.ia import Niveau
 from scrabble.moteur.partie import Joueur, Partie
-from scrabble.persistance import demarrer_suivi, lister_parties
+from scrabble.persistance import demarrer_suivi, lister_parties, reprendre_partie
 from scrabble.ui.jeu import ApiJeu, jouer_tours_ia_ui, passer_tour
 from tests._aides_test_jeu import _DicoFactice, _FenetreEspionne, _partie_simple
 
@@ -292,6 +292,46 @@ class TestJouerToursIaUi:
         res = api.faire_jouer_ia()
         assert res["nb_tours"] == 0
         assert partie.index_courant == 0
+
+    def test_reprise_ancienne_sauvegarde_avec_personnage_se_joue_normalement(
+        self, tmp_path
+    ):
+        """Issue #514 : une partie persistée avant le retrait de l'interface
+        des personnages (champs ``personnage``/``personnage_aleatoire``
+        toujours présents côté moteur, lus tels quels par la persistance) se
+        recharge et continue de se jouer normalement — l'ordinateur concerné
+        s'affichant avec son seul prénom, sans aucune trace de personnage côté
+        interface."""
+        joueurs = [
+            Joueur(nom="Alice", humain=True),
+            Joueur(
+                nom="Robot1",
+                humain=False,
+                niveau=Niveau.EXPERT,
+                personnage="opportuniste",
+                personnage_aleatoire=True,
+            ),
+        ]
+        partie = Partie(joueurs, Trie.depuis_iterable(["CADRE"]), graine=1)
+        chemin = tmp_path / "parties.db"
+        id_partie = demarrer_suivi(partie, chemin)
+
+        reprise = reprendre_partie(id_partie, Trie.depuis_iterable(["CADRE"]), chemin)
+        reprise.index_courant = 1  # tour de l'ordinateur
+
+        api = ApiJeu(reprise, id_partie, chemin_persistance=chemin)
+        etat = api.obtenir_etat()
+        joueur_ia = etat["joueurs"][1]
+        assert joueur_ia["nom"] == "Robot1"
+        assert "personnage_libelle" not in joueur_ia
+
+        res = api.faire_jouer_ia()
+
+        assert res["succes"] is True
+        assert res["nb_tours"] == 1
+        assert reprise.index_courant == 0
+        assert res["etat"]["joueurs"][1]["nom"] == "Robot1"
+        assert "personnage_libelle" not in res["etat"]["joueurs"][1]
 
     def test_faire_jouer_ia_refuse_appel_concurrent(self):
         """Verrou anti-réentrance (issue #364) : un second appel est refusé.

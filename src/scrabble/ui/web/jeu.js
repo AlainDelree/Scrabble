@@ -56,7 +56,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modaleFinMessage = document.getElementById('modale-fin-message');
     const modaleFinClassement = document.getElementById('modale-fin-classement');
     const modaleFinEvaluation = document.getElementById('modale-fin-evaluation');
-    const modaleFinRevelations = document.getElementById('modale-fin-revelations');
     const btnFinRetourMenu = document.getElementById('fin-retour-menu');
     const btnFinRester = document.getElementById('fin-rester');
     const btnFinRecommencer = document.getElementById('fin-recommencer');
@@ -64,14 +63,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const historiqueListe = document.getElementById('historique-liste');
     const historiqueCompte = document.getElementById('historique-compte');
     const btnRafraichir = document.getElementById('btn-rafraichir');
-    // Fenêtre « Les personnages » (issue #442, lot F), contrôleur factorisé
-    // dans commun.js (même composant qu'à l'accueil).
-    const btnLesPersonnages = document.getElementById('btn-les-personnages');
-    const modalePersonnages = C.creerModalePersonnages({
-        modale: document.getElementById('modale-personnages'),
-        liste: document.getElementById('liste-personnages'),
-        fermer: document.getElementById('btn-fermer-personnages'),
-    });
     // Sélecteur de lettre du joker (issues #168/#201). Popover en position fixe,
     // masqué tant qu'aucun joker n'est en cours de pose ; ouvrirSelecteurJoker() le
     // révèle et le place DIRECTEMENT sur la case du plateau où le joker est posé
@@ -313,16 +304,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const badgeNiveau = niveauLabel
             ? `<span class="panneau-niveau">${C.escapeHtml(niveauLabel)}</span>`
             : '';
-        // Personnage entre parenthèses après le prénom (issue #441) : vide
-        // pour Classique, auquel cas le prénom seul est affiché, comme avant
-        // les personnages. ``(Aléatoire)`` pendant toute la partie pour un
-        // tirage au hasard, révélé (``(Aléatoire : <Personnage>)``) une fois
-        // ``etat.terminee`` (voir ``serialiser_joueur_public`` côté Python).
-        const nomAffiche = C.nomAvecPersonnage(joueur.nom, joueur.personnage_libelle);
         item.innerHTML = `
             ${avatarHtml}
             <span class="panneau-identite">
-                <span class="panneau-nom">${C.escapeHtml(nomAffiche)}</span>
+                <span class="panneau-nom">${C.escapeHtml(joueur.nom)}</span>
                 ${badgeNiveau}
             </span>
             <span class="panneau-score">${joueur.score} pts</span>
@@ -366,7 +351,7 @@ document.addEventListener('DOMContentLoaded', async () => {
      * par partie : si l'utilisateur la ferme (« Rester sur la partie »), un état
      * repoussé plus tard ne la rouvre pas.
      */
-    function rendreFinPartie(terminee, gagnants, joueurs, evaluation, revelations) {
+    function rendreFinPartie(terminee, gagnants, joueurs, evaluation) {
         if (!terminee) {
             finModaleAffichee = false;
             modaleFin.hidden = true;
@@ -375,12 +360,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // (Re)construit le contenu à chaque diffusion : le classement reflète
         // toujours l'état public reçu, même si la modale est déjà (ou pas encore)
-        // ouverte. ``gagnants`` ne porte que les prénoms seuls (comparaison par
-        // nom, voir plus bas) ; on retrouve leur libellé personnage affiché
-        // (issue #441) dans ``joueurs``, déjà calculé côté Python.
+        // ouverte. ``gagnants`` ne porte que les prénoms seuls.
         const nomsAffichesGagnants = (joueurs || [])
             .filter((j) => Array.isArray(gagnants) && gagnants.includes(j.nom))
-            .map((j) => C.nomAvecPersonnage(j.nom, j.personnage_libelle));
+            .map((j) => j.nom);
         modaleFinMessage.textContent = nomsAffichesGagnants.length
             ? `🏁 Partie terminée — ${nomsAffichesGagnants.join(', ')}`
             : '🏁 Partie terminée';
@@ -392,10 +375,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         modaleFinEvaluation.textContent = '';
         const eval_ = construireEvaluationScore(evaluation);
         if (eval_) modaleFinEvaluation.appendChild(eval_);
-
-        modaleFinRevelations.textContent = '';
-        const revelation = construireRevelationsPersonnages(revelations);
-        if (revelation) modaleFinRevelations.appendChild(revelation);
 
         // Ouverture unique : à la transition vers « terminée ». Fermée à la main,
         // la modale ne se rouvre pas tant que la partie reste terminée.
@@ -451,37 +430,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return bloc;
     }
 
-    /**
-     * Construit le bloc de révélation des personnages tirés « Aléatoire »
-     * (issue #440, lot D) : pour chaque ordinateur dont le personnage a été
-     * tiré au hasard, révèle qui il était vraiment (prénom et description du
-     * personnage). ``revelations`` vient de ``etat.revelations_personnages``
-     * (calculé côté Python, vide tant que la partie n'est pas terminée — voir
-     * ``scrabble.ui.jeu.revelations_personnages``) ; rien n'est affiché pour
-     * un personnage choisi explicitement, ni pour une partie sans aucun
-     * tirage Aléatoire. Renvoie null si rien à révéler.
-     */
-    function construireRevelationsPersonnages(revelations) {
-        if (!Array.isArray(revelations) || revelations.length === 0) return null;
-
-        const bloc = document.createElement('div');
-        bloc.className = 'revelations-personnages';
-
-        const titre = document.createElement('div');
-        titre.className = 'revelations-personnages-titre';
-        titre.textContent = '🎭 Personnages Aléatoire dévoilés';
-        bloc.appendChild(titre);
-
-        revelations.forEach((r) => {
-            const ligne = document.createElement('div');
-            ligne.className = 'revelations-personnages-ligne';
-            ligne.textContent =
-                `${r.nom} était en réalité ${r.personnage_prenom} : ${r.personnage_description}`;
-            bloc.appendChild(ligne);
-        });
-        return bloc;
-    }
-
     /** Ordinal français court : 1 → « 1er », n → « ne » (2e, 3e…). */
     function ordinalFr(n) {
         return n === 1 ? '1er' : `${n}e`;
@@ -497,7 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!Array.isArray(joueurs) || joueurs.length === 0) return null;
         const tries = joueurs
             .map((j) => ({
-                nom: C.nomAvecPersonnage(j.nom, j.personnage_libelle),
+                nom: j.nom,
                 score: Number(j.score) || 0,
             }))
             .sort((a, b) => b.score - a.score);
@@ -960,7 +908,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         rendrePanneaux(etat.joueurs || []);
         rendreFinPartie(
             etat.terminee, etat.gagnants, etat.joueurs, etat.evaluation_score,
-            etat.revelations_personnages,
         );
         // Historique (issue #364) : seul le COMPTEUR est diffusé en continu — la
         // liste complète et le détail de chaque coup se chargent à la demande
@@ -1520,24 +1467,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnRafraichir.addEventListener('click', rafraichir);
 
     // ------------------------------------------------------------------ //
-    // Fenêtre « Les personnages » (issue #442, lot F)
-    // ------------------------------------------------------------------ //
-
-    // Simple lecture à chaque ouverture (jamais mise en cache) : aucun effet
-    // sur l'état de la partie, le tour en cours ni la sauvegarde. Les
-    // personnages choisis à l'avance par les adversaires de CETTE partie sont
-    // signalés par Python (``dans_la_partie``), jamais un tirage aléatoire.
-    btnLesPersonnages.addEventListener('click', async () => {
-        let personnages;
-        try {
-            personnages = await api.obtenir_personnages();
-        } catch (err) {
-            return;
-        }
-        modalePersonnages.afficher(personnages);
-    });
-
-    // ------------------------------------------------------------------ //
     // Retour au menu (issue #74/#90)
     // ------------------------------------------------------------------ //
 
@@ -1681,12 +1610,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.addEventListener('keydown', (evt) => {
         if (evt.key === 'Escape' && !confirmationModale.hidden) fermerConfirmation(false);
-    });
-
-    // Fermeture de la fenêtre « Les personnages » à l'Échap (issue #442, lot F).
-    document.addEventListener('keydown', (evt) => {
-        const modale = document.getElementById('modale-personnages');
-        if (evt.key === 'Escape' && !modale.hidden) modalePersonnages.fermer();
     });
 
     // ------------------------------------------------------------------ //
@@ -2643,15 +2566,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Initialisation : thème puis premier état public
     // ------------------------------------------------------------------ //
     await appliquerTheme();
-    // Bouton « Les personnages » (issue #442, lot F) : masqué tant que moins
-    // de deux personnages sont actifs dans le registre (issue #461) — à
-    // cette première diffusion, seul Classique est actif. Calculé côté
-    // Python depuis le registre ; masqué par prudence si l'appel échoue.
-    try {
-        btnLesPersonnages.hidden = !(await api.interface_personnages_visible());
-    } catch (err) {
-        btnLesPersonnages.hidden = true;
-    }
     try {
         const initial = await api.obtenir_etat_plateau();
         appliquerEtatPlateau(initial);

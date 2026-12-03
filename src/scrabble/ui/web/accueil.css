@@ -40,15 +40,12 @@
 }
 
 /* Garde-fou durable (issue #462) : un élément ``hidden`` ne doit JAMAIS
-   rester affiché, même si une règle plus bas (ex. `.zone-personnage {
-   display: flex }`) cible le même élément. Sans cette règle, une déclaration
-   d'auteur l'emporte toujours sur le `[hidden] { display: none }` du
-   navigateur (règle UA, toujours perdante face à l'auteur quelle que soit la
-   spécificité ou l'ordre) : c'était la cause exacte du sélecteur de
-   personnage et du lien « Les personnages » qui restaient visibles à
-   l'accueil malgré ``zone-personnage.hidden = true``. Volontairement
-   générale (pas limitée à `.zone-personnage`) pour couvrir tout élément
-   masqué de cet écran, présent ou futur. */
+   rester affiché, même si une règle plus bas cible le même élément avec une
+   propriété ``display``. Sans cette règle, une déclaration d'auteur
+   l'emporte toujours sur le `[hidden] { display: none }` du navigateur
+   (règle UA, toujours perdante face à l'auteur quelle que soit la
+   spécificité ou l'ordre). Volontairement générale pour couvrir tout
+   élément masqué de cet écran, présent ou futur. */
 [hidden] {
     display: none !important;
 }
@@ -850,89 +847,6 @@ body.mode-belgicisme .zone-centrale > *:not(.bande-tricolore) {
     width: 100%;
 }
 
-/* Sélecteur de personnage (issue #440, lot D) : au-dessus de la rangée de
-   niveaux, dans le même style sobre que le reste de `.zone-boutons`. La
-   description s'affiche sous le sélecteur, mise à jour côté JS sans aller-
-   retour Python (accueil.js, chargerPersonnages/afficherDescriptionPersonnage). */
-.zone-personnage {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    width: 100%;
-}
-
-.label-personnage {
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--couleur-texte, #333);
-}
-
-.select-personnage {
-    flex: 0 1 auto;
-    font-size: 0.85rem;
-    padding: 6px 8px;
-    border: 2px solid var(--couleur-bordure, #caa02c);
-    border-radius: var(--rayon-bordure);
-    background: white;
-    cursor: pointer;
-}
-
-.description-personnage {
-    flex: 1 1 100%;
-    margin: 0;
-    font-size: 0.8rem;
-    font-style: italic;
-    color: var(--couleur-texte-attenue, #666);
-}
-
-/* Explication de la restriction de niveaux du personnage choisi (issue #447,
-   lot G, point 2) : vide (donc invisible, aucune hauteur réservée) pour un
-   personnage disponible à tous les niveaux. */
-.explication-niveaux-personnage {
-    flex: 1 1 100%;
-    margin: 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--couleur-secondaire, #5d4037);
-}
-
-.explication-niveaux-personnage:empty {
-    display: none;
-}
-
-/* Explication de la restriction de tailles de table (issue #449, lot I,
-   point 2) : vide (donc invisible) tant que la table ne compte pas encore
-   d'ordinateur ; même style que la restriction de niveaux ci-dessus. */
-.explication-tailles-personnage {
-    flex: 1 1 100%;
-    margin: 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--couleur-secondaire, #5d4037);
-}
-
-.explication-tailles-personnage:empty {
-    display: none;
-}
-
-/* Accès discret à la fenêtre « Les personnages » (issue #442, lot F) : un
-   lien plutôt qu'un bouton plein, pour rester en retrait du sélecteur. */
-.lien-personnages {
-    flex: 0 0 auto;
-    font-size: 0.8rem;
-    background: none;
-    border: none;
-    color: var(--couleur-primaire, #2e7d32);
-    text-decoration: underline;
-    cursor: pointer;
-    padding: 0;
-}
-
-.lien-personnages:hover {
-    color: var(--couleur-primaire-hover, #1b5e20);
-}
-
 .zone-boutons .btn-niveau {
     flex: 1;
     min-width: 0;
@@ -1042,17 +956,6 @@ body.mode-belgicisme .zone-centrale > *:not(.bande-tricolore) {
    survol (``title``). Même affaiblissement visuel que ``:disabled`` pour
    signaler l'indisponibilité d'un coup d'œil. */
 .zone-boutons .btn-niveau.niveau-indisponible {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-/* Niveau indisponible pour le PERSONNAGE sélectionné (issue #447, lot G,
-   point 2 : Opportuniste à Débutant, Aléatoire sous le seuil de deux
-   personnages). Contrairement à ``.niveau-indisponible`` ci-dessus, ce
-   bouton est réellement désactivé (``:disabled``, voir accueil.js) : la
-   graduation visuelle est donc déjà couverte par la règle ``:disabled``
-   au-dessus — cette classe ne sert qu'à cibler le bouton depuis le JS. */
-.zone-boutons .btn-niveau.niveau-indisponible-personnage {
     opacity: 0.45;
     cursor: not-allowed;
 }

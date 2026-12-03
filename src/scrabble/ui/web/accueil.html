@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Scrabble - Nouvelle partie</title>
     <link rel="stylesheet" href="accueil.css">
-    <!-- Fenêtre « Les personnages » (issue #442, lot F) : styles communs à
-         l'accueil et au jeu, voir personnages.css (issue #443, lot F bis). -->
-    <link rel="stylesheet" href="personnages.css">
 </head>
 <body>
     <div class="container">
@@ -132,46 +129,6 @@
                  côte à côte hors des sections Joueurs/Continuer. Logique de
                  visibilité/désactivation inchangée (accueil.js). -->
             <div class="zone-boutons">
-                <!-- Sélecteur de personnage (issue #440, lot D) : choix séparé
-                     du niveau, appliqué au PROCHAIN ordinateur ajouté par un
-                     clic sur un bouton de niveau ci-dessous (même esprit que
-                     le niveau : un réglage courant, pas une modale). Les
-                     <option> sont construites dynamiquement par accueil.js
-                     depuis le registre (api.obtenir_personnages()), Aléatoire
-                     toujours en dernier. Toute cette zone (sélecteur, textes
-                     d'explication, lien « Les personnages ») est masquée par
-                     accueil.js dès l'ouverture tant que moins de deux
-                     personnages sont actifs dans le registre (issue #461,
-                     api.interface_personnages_visible()) : pas de ``hidden``
-                     statique ici, pour qu'elle réapparaisse automatiquement
-                     sans toucher au HTML si un second personnage est
-                     réactivé. -->
-                <div class="zone-personnage" id="zone-personnage">
-                    <label for="select-personnage" class="label-personnage">Personnage du prochain ordinateur :</label>
-                    <select id="select-personnage" class="select-personnage"></select>
-                    <!-- Accès discret à la fenêtre « Les personnages » (issue #442,
-                         lot F) : réutilise la liste déjà chargée par
-                         chargerPersonnages (accueil.js), aucun appel API de plus. -->
-                    <button type="button" id="btn-les-personnages" class="lien-personnages"
-                            title="Voir la liste des personnages et leurs particularités">
-                        Les personnages
-                    </button>
-                    <p id="description-personnage" class="description-personnage"></p>
-                    <!-- Explication de la restriction de niveaux du personnage
-                         choisi (issue #447, lot G, point 2), p. ex. « Disponible
-                         à partir de Facile » — vide pour Classique. Mise à jour
-                         par accueil.js (appliquerDisponibiliteNiveauxPersonnage)
-                         à chaque changement de sélection. -->
-                    <p id="explication-niveaux-personnage" class="explication-niveaux-personnage"></p>
-                    <!-- Explication de la restriction de tailles de table
-                         (issue #449, lot I, point 2), p. ex. « Les
-                         personnages sont réservés aux parties à deux
-                         joueurs » — vide tant que la table ne compte pas
-                         encore d'ordinateur. Mise à jour par accueil.js
-                         (appliquerDisponibilitePersonnageTable), qui
-                         désactive aussi le sélecteur dans ce cas. -->
-                    <p id="explication-tailles-personnage" class="explication-tailles-personnage"></p>
-                </div>
                 <div class="zone-niveaux">
                     <button class="btn btn-niveau" data-niveau="Débutant">Débutant</button>
                     <button class="btn btn-niveau" data-niveau="Facile">Facile</button>
@@ -473,22 +430,6 @@
                     <button type="submit" class="btn btn-primaire">Ajouter</button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    <!-- Fenêtre « Les personnages » (issue #442, lot F) : liste de tous les
-         personnages du registre avec leur description, ouvrable depuis
-         l'accueil comme depuis l'écran de jeu (même composant, voir
-         creerModalePersonnages dans commun.js). À l'accueil, aucune partie
-         n'est en cours : jamais de mention « dans cette partie ». -->
-    <div id="modale-personnages" class="modale" hidden>
-        <div class="modale-contenu modale-personnages-contenu" role="dialog" aria-modal="true"
-             aria-labelledby="modale-personnages-titre">
-            <h3 id="modale-personnages-titre">Les personnages</h3>
-            <div id="liste-personnages" class="liste-personnages"></div>
-            <div class="modale-actions">
-                <button id="btn-fermer-personnages" class="btn btn-secondaire">Fermer</button>
-            </div>
         </div>
     </div>
 

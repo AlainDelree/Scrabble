@@ -37,17 +37,6 @@
     }
 
     /**
-     * Prénom suivi du personnage entre parenthèses, s'il y a lieu (issue #441).
-     * ``personnageLibelle`` vient de ``personnage_libelle`` (accueil) ou
-     * ``etat.joueurs[i].personnage_libelle`` (jeu) — vide pour Classique (et
-     * pour un joueur humain), auquel cas le prénom seul est renvoyé, comme
-     * avant l'introduction des personnages.
-     */
-    function nomAvecPersonnage(nom, personnageLibelle) {
-        return personnageLibelle ? `${nom} (${personnageLibelle})` : nom;
-    }
-
-    /**
      * Construit une tuile posée (sur le plateau ou en indice du chevalet) avec sa
      * valeur en points en indice. ``enAttente`` marque une tuile non validée.
      */
@@ -400,69 +389,10 @@
         return { afficher, afficherSansDetail, fermer };
     }
 
-    /**
-     * Construit un contrôleur de la fenêtre « Les personnages » (issue #442,
-     * lot F), commune à l'accueil et à l'écran de jeu (chacun héberge sa
-     * propre copie du marquage ``#modale-personnages``, même esprit que
-     * :func:`creerModaleScore`). ``refs`` = {modale, liste, fermer}.
-     *
-     * ``afficher(personnages)`` reçoit la liste construite côté Python
-     * (``ApiAccueil.obtenir_personnages`` / ``ApiJeu.obtenir_personnages``) —
-     * chaque entrée ``{cle, prenom, description, dans_la_partie?,
-     * niveaux_label}`` — et se contente de l'afficher telle quelle : la
-     * confidentialité d'un personnage tiré au hasard est garantie côté Python
-     * (jamais marqué ``dans_la_partie``), pas par ce rendu. ``niveaux_label``
-     * (issue #447, lot G, point 5) est affiché sous la description, même
-     * présentation qu'à l'accueil et en jeu puisque les deux fenêtres
-     * partagent ce même contrôleur. Renvoie {afficher, fermer}.
-     */
-    function creerModalePersonnages(refs) {
-        function fermer() {
-            refs.modale.hidden = true;
-        }
-        function afficher(personnages) {
-            refs.liste.innerHTML = '';
-            (personnages || []).forEach((p) => {
-                const entree = document.createElement('div');
-                entree.className = 'personnage-entree';
-                const tag = p.dans_la_partie
-                    ? '<span class="personnage-tag">Dans cette partie</span>'
-                    : '';
-                const niveaux = p.niveaux_label
-                    ? `<p class="personnage-entree-niveaux">Niveaux : ${escapeHtml(p.niveaux_label)}</p>`
-                    : '';
-                const tailles = p.tailles_label
-                    ? `<p class="personnage-entree-tailles">${escapeHtml(p.tailles_label)}</p>`
-                    : '';
-                entree.innerHTML = `
-                    <div class="personnage-entree-entete">
-                        <span class="personnage-entree-nom">${escapeHtml(p.prenom)}</span>
-                        ${tag}
-                    </div>
-                    <p class="personnage-entree-description">${escapeHtml(p.description)}</p>
-                    ${niveaux}
-                    ${tailles}
-                `;
-                refs.liste.appendChild(entree);
-            });
-            refs.modale.hidden = false;
-        }
-        if (refs.fermer) {
-            refs.fermer.addEventListener('click', fermer);
-        }
-        refs.modale.addEventListener('click', (evt) => {
-            if (evt.target === refs.modale) {
-                fermer();
-            }
-        });
-        return { afficher, fermer };
-    }
-
     window.Commun = {
         pretPywebview,
         escapeHtml,
         icone,
-        nomAvecPersonnage,
         creerTuile,
         LABEL_TOOLTIP,
         LABEL_COMPLET,
@@ -473,7 +403,6 @@
         fermerTousPopovers,
         choisirLettreJoker,
         creerModaleScore,
-        creerModalePersonnages,
     };
 })();
 
