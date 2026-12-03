@@ -296,25 +296,39 @@ class TestJouerToursIaUi:
     def test_reprise_ancienne_sauvegarde_avec_personnage_se_joue_normalement(
         self, tmp_path
     ):
-        """Issue #514 : une partie persistée avant le retrait de l'interface
-        des personnages (champs ``personnage``/``personnage_aleatoire``
-        toujours présents côté moteur, lus tels quels par la persistance) se
-        recharge et continue de se jouer normalement — l'ordinateur concerné
-        s'affichant avec son seul prénom, sans aucune trace de personnage côté
-        interface."""
+        """Issue #515 : une partie persistée avant le retrait du moteur des
+        personnages (clés ``personnage``/``personnage_aleatoire`` encore
+        présentes dans le JSON des joueurs) se recharge et continue de se
+        jouer normalement — l'ordinateur concerné s'affichant avec son seul
+        prénom, sans aucune trace de personnage côté interface.
+
+        Simule une ancienne sauvegarde en ajoutant les clés directement en
+        base (``Joueur`` ne les porte plus depuis cette issue), plutôt qu'en
+        les passant à :func:`demarrer_suivi`, qui ne les écrit plus."""
+        import json
+        import sqlite3
+
         joueurs = [
             Joueur(nom="Alice", humain=True),
-            Joueur(
-                nom="Robot1",
-                humain=False,
-                niveau=Niveau.EXPERT,
-                personnage="opportuniste",
-                personnage_aleatoire=True,
-            ),
+            Joueur(nom="Robot1", humain=False, niveau=Niveau.EXPERT),
         ]
         partie = Partie(joueurs, Trie.depuis_iterable(["CADRE"]), graine=1)
         chemin = tmp_path / "parties.db"
         id_partie = demarrer_suivi(partie, chemin)
+
+        with sqlite3.connect(chemin) as connexion:
+            config_joueurs = json.loads(
+                connexion.execute(
+                    "SELECT joueurs FROM parties WHERE id = ?", (id_partie,)
+                ).fetchone()[0]
+            )
+            config_joueurs[1]["personnage"] = "opportuniste"
+            config_joueurs[1]["personnage_aleatoire"] = True
+            connexion.execute(
+                "UPDATE parties SET joueurs = ? WHERE id = ?",
+                (json.dumps(config_joueurs, ensure_ascii=False), id_partie),
+            )
+            connexion.commit()
 
         reprise = reprendre_partie(id_partie, Trie.depuis_iterable(["CADRE"]), chemin)
         reprise.index_courant = 1  # tour de l'ordinateur

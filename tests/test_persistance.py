@@ -248,138 +248,19 @@ def test_reprise_tous_les_niveaux_ia(tmp_path, niveau):
 
 
 # --------------------------------------------------------------------------- #
-# Personnage (issue #438, lot A) : sérialisation symétrique au niveau
+# Ancien format de sauvegarde avec personnage (issue #515) : les clés
+# ``personnage``/``personnage_aleatoire`` ne sont plus écrites, mais une
+# partie enregistrée avant cette issue en porte encore et doit continuer à
+# se charger sans erreur.
 # --------------------------------------------------------------------------- #
 
-def test_reprise_personnage_vide_par_defaut(tmp_path):
-    """Un joueur sans personnage (défaut) se recharge avec ``personnage=""``."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [Joueur("Humain"), Joueur("IA", humain=False, niveau=Niveau.EXPERT)],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
+def test_reprise_ancienne_sauvegarde_avec_cles_personnage(tmp_path):
+    """Une partie sauvegardée avant l'issue #515, avec les clés
+    ``personnage``/``personnage_aleatoire`` dans le JSON des joueurs, se
+    recharge normalement — ces clés sont simplement ignorées.
 
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[0].personnage == ""
-    assert reprise.joueurs[1].personnage == ""
-
-
-def test_reprise_personnage_aller_retour(tmp_path):
-    """Un personnage renseigné survit à l'aller-retour en base, symétrique au niveau."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humain", personnage="Le Capitaine"),
-            Joueur("IA", humain=False, niveau=Niveau.EXPERT, personnage="Le Pirate"),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[0].personnage == "Le Capitaine"
-    assert reprise.joueurs[1].personnage == "Le Pirate"
-
-
-def test_reprise_partie_avec_lettre(tmp_path):
-    """Reprise d'une partie sauvegardée avec un Lettré (issue #454, lot K) :
-    même mécanique générique que :func:`test_reprise_personnage_aller_retour`
-    (``personnage`` est une simple chaîne), vérifiée explicitement avec la
-    clé réelle du registre pour ce nouveau personnage."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humaine"),
-            Joueur("IA", humain=False, niveau=Niveau.AVANCE, personnage="lettre"),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[1].personnage == "lettre"
-    assert reprise.joueurs[1].niveau == Niveau.AVANCE
-
-
-@pytest.mark.parametrize(
-    "personnage_cle", ["chasseur_de_scrabbles", "lettre", "opportuniste"]
-)
-def test_reprise_partie_avec_personnage_desactive_se_joue_normalement(
-    tmp_path, personnage_cle
-):
-    """Issues #459/#461 : Chasseur de scrabbles, Lettré et Opportuniste sont
-    désactivés (``Personnage.actif`` à ``False``), mais une partie
-    sauvegardée avant leur désactivation se charge et se joue normalement,
-    sans erreur ni changement de comportement — ``reprendre_partie`` ne
-    vérifie aucune disponibilité, et le profil résolu par
-    :func:`~scrabble.moteur.personnages.profil_pour_niveau` reste le profil
-    complet du personnage, actif ou non. Titeuf (également inactif depuis
-    l'issue #461) n'est disponible qu'à Débutant : couvert séparément par
-    ``test_reprise_partie_avec_titeuf_desactive_se_joue_normalement``
-    ci-dessous."""
-    from scrabble.moteur.personnages import PERSONNAGES, profil_pour_niveau
-
-    assert PERSONNAGES[personnage_cle].actif is False
-
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie, _graine, mot = _partie_ouvrable(
-        trie, nb_ia=1, niveaux_ia=[Niveau.AVANCE],
-        personnages_ia=[personnage_cle],
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-    entree = partie.jouer_coup(_coup_ouverture(mot))
-    enregistrer_action(id_partie, entree, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-
-    assert reprise.joueurs[1].personnage == personnage_cle
-    profil = profil_pour_niveau(personnage_cle, reprise.joueurs[1].niveau)
-    # La partie reste jouable : l'IA produit une entrée d'historique (coup
-    # ou passe) sans exception, avec le profil complet du personnage.
-    entree_ia = reprise.jouer_tour_ia(profil)
-    assert entree_ia is not None
-
-
-def test_reprise_partie_avec_titeuf_desactive_se_joue_normalement(tmp_path):
-    """Même garantie que ci-dessus pour Titeuf (issue #461), disponible
-    uniquement à Débutant (:data:`~scrabble.moteur.personnages.
-    NIVEAUX_TITEUF`), donc testé séparément à ce niveau."""
-    from scrabble.moteur.personnages import PERSONNAGES, profil_pour_niveau
-
-    assert PERSONNAGES["titeuf"].actif is False
-
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie, _graine, mot = _partie_ouvrable(
-        trie, nb_ia=1, niveaux_ia=[Niveau.DEBUTANT],
-        personnages_ia=["titeuf"],
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-    entree = partie.jouer_coup(_coup_ouverture(mot))
-    enregistrer_action(id_partie, entree, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-
-    assert reprise.joueurs[1].personnage == "titeuf"
-    profil = profil_pour_niveau("titeuf", reprise.joueurs[1].niveau)
-    entree_ia = reprise.jouer_tour_ia(profil)
-    assert entree_ia is not None
-
-
-def test_reprise_ancienne_sauvegarde_sans_cle_personnage(tmp_path):
-    """Une partie sauvegardée avant l'issue #438, sans clé ``personnage`` dans
-    le JSON des joueurs, se recharge normalement avec un personnage vide.
-
-    Simule une ancienne sauvegarde en retirant la clé directement en base,
-    plutôt qu'en passant par :func:`demarrer_suivi` qui l'écrirait toujours.
+    Simule une ancienne sauvegarde en ajoutant les clés directement en base,
+    plutôt qu'en passant par :func:`demarrer_suivi`, qui ne les écrit plus.
     """
     chemin = tmp_path / "parties.db"
     trie = _trie()
@@ -396,8 +277,10 @@ def test_reprise_ancienne_sauvegarde_sans_cle_personnage(tmp_path):
                 "SELECT joueurs FROM parties WHERE id = ?", (id_partie,)
             ).fetchone()[0]
         )
-        for j in joueurs:
-            del j["personnage"]
+        joueurs[0]["personnage"] = ""
+        joueurs[0]["personnage_aleatoire"] = False
+        joueurs[1]["personnage"] = "opportuniste"
+        joueurs[1]["personnage_aleatoire"] = True
         connexion.execute(
             "UPDATE parties SET joueurs = ? WHERE id = ?",
             (json.dumps(joueurs, ensure_ascii=False), id_partie),
@@ -405,155 +288,8 @@ def test_reprise_ancienne_sauvegarde_sans_cle_personnage(tmp_path):
         connexion.commit()
 
     reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[0].personnage == ""
-    assert reprise.joueurs[1].personnage == ""
-
-
-# --------------------------------------------------------------------------- #
-# personnage_aleatoire : révélation en fin de partie (issue #440, lot D)
-# --------------------------------------------------------------------------- #
-
-def test_reprise_personnage_aleatoire_faux_par_defaut(tmp_path):
-    """Un joueur sans tirage au hasard (défaut) se recharge avec ``False``."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [Joueur("Humain"), Joueur("IA", humain=False, niveau=Niveau.EXPERT)],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[0].personnage_aleatoire is False
-    assert reprise.joueurs[1].personnage_aleatoire is False
-
-
-def test_reprise_personnage_aleatoire_aller_retour(tmp_path):
-    """``personnage_aleatoire`` survit à l'aller-retour en base, pour qu'une
-    partie « Aléatoire » reprise avant sa fin garde son identité cachée."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humain"),
-            Joueur(
-                "Thomas",
-                humain=False,
-                niveau=Niveau.EXPERT,
-                personnage="opportuniste",
-                personnage_aleatoire=True,
-            ),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[1].personnage == "opportuniste"
-    assert reprise.joueurs[1].personnage_aleatoire is True
-
-
-def test_reprise_ancienne_sauvegarde_sans_cle_personnage_aleatoire(tmp_path):
-    """Une sauvegarde d'avant l'issue #440, sans ``personnage_aleatoire`` dans
-    le JSON, se recharge normalement avec ``personnage_aleatoire=False``."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humain"),
-            Joueur("IA", humain=False, niveau=Niveau.EXPERT, personnage="opportuniste"),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    with sqlite3.connect(chemin) as connexion:
-        joueurs = json.loads(
-            connexion.execute(
-                "SELECT joueurs FROM parties WHERE id = ?", (id_partie,)
-            ).fetchone()[0]
-        )
-        for j in joueurs:
-            del j["personnage_aleatoire"]
-        connexion.execute(
-            "UPDATE parties SET joueurs = ? WHERE id = ?",
-            (json.dumps(joueurs, ensure_ascii=False), id_partie),
-        )
-        connexion.commit()
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-    assert reprise.joueurs[0].personnage_aleatoire is False
-    assert reprise.joueurs[1].personnage_aleatoire is False
-    # Le personnage réel (choisi explicitement, pas par tirage) reste intact.
-    assert reprise.joueurs[1].personnage == "opportuniste"
-
-
-def test_reprise_combinaison_personnage_niveau_non_disponible_se_charge_normalement(
-    tmp_path,
-):
-    """Issue #447 (lot G, point 6) : une partie sauvegardée dont la
-    combinaison personnage/niveau ne serait plus disponible aujourd'hui
-    (Opportuniste à Débutant) doit se charger et se jouer normalement —
-    aucune vérification de disponibilité n'a lieu au chargement, seulement à
-    l'ajout d'un ordinateur (``ui.accueil.ApiAccueil.ajouter_ordinateur``)."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humain"),
-            Joueur(
-                "IA",
-                humain=False,
-                niveau=Niveau.DEBUTANT,
-                personnage="opportuniste",
-            ),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-
-    assert reprise.joueurs[1].niveau == Niveau.DEBUTANT
-    assert reprise.joueurs[1].personnage == "opportuniste"
-    # La partie reste jouable : un coup IA peut être généré sans exception.
-    assert reprise.joueur_courant() is not None
-
-
-def test_reprise_combinaison_personnage_nb_joueurs_non_disponible_se_charge_normalement(
-    tmp_path,
-):
-    """Issue #449 (lot I, point 6) : une partie sauvegardée à trois joueurs
-    dont un adversaire porte Opportuniste (indisponible aujourd'hui à cette
-    taille de table) doit se charger et se jouer normalement — aucune
-    vérification de disponibilité n'a lieu au chargement, seulement à
-    l'ajout d'un ordinateur (``ui.accueil.ApiAccueil.ajouter_ordinateur``)."""
-    chemin = tmp_path / "parties.db"
-    trie = _trie()
-    partie = Partie(
-        [
-            Joueur("Humain"),
-            Joueur(
-                "IA1",
-                humain=False,
-                niveau=Niveau.EXPERT,
-                personnage="opportuniste",
-            ),
-            Joueur("IA2", humain=False, niveau=Niveau.EXPERT, personnage="classique"),
-        ],
-        trie,
-        graine=1,
-    )
-    id_partie = demarrer_suivi(partie, chemin)
-
-    reprise = reprendre_partie(id_partie, trie, chemin)
-
-    assert len(reprise.joueurs) == 3
-    assert reprise.joueurs[1].personnage == "opportuniste"
+    assert reprise.joueurs[0].humain is True
+    assert reprise.joueurs[1].niveau == Niveau.EXPERT
     # La partie reste jouable : un coup IA peut être généré sans exception.
     assert reprise.joueur_courant() is not None
 

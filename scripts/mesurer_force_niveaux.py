@@ -50,14 +50,7 @@ niveau. Une configuration se compose de :
   ``_POIDS_LEAVE`` du niveau considéré. La surcharge est appliquée par un
   gestionnaire de contexte (:func:`_strategie_surchargee`) qui restaure les
   valeurs de production en sortie : **le code de production n'est jamais
-  modifié** ;
-* un **personnage** optionnel (``--personnage-a``/``--personnage-b``, issue
-  #439, lot B) — une clé de
-  :data:`scrabble.moteur.personnages.PERSONNAGES` dont le
-  ``ProfilPersonnage`` est transmis à
-  :func:`~scrabble.moteur.ia.choisir_coup`, la même voie qu'emprunterait un
-  futur appelant en production (lot A, issue #438). Se compose sans conflit
-  avec les surcharges stratégiques ci-dessus (voir :meth:`ConfigJoueur.profil`).
+  modifié**.
 
 Vocabulaire par palier
 ----------------------
@@ -107,18 +100,16 @@ est mesuré).
 Indicateurs de style (issue #446)
 ----------------------------------
 Mesurer la force relative de deux configurations (ci-dessus) ne dit rien de
-leur **style** de jeu : Opportuniste peut être aussi fort que Classique sans
-jouer pareil, mais une seule partie à la main ne permet pas de trancher (le
-style y est noyé dans le hasard du tirage). Ce script calcule donc, en plus du
-résumé de force (inchangé), des indicateurs de style par joueur sur l'ensemble
-des parties : part des coups touchant une case à multiplicateur ou un mot
-double/triple, lettres posées et points par coup, longueur du mot principal,
-scrabbles/jokers/passes par partie, points et tour de pose du joker, pénalité
-des lettres restantes en fin de partie, part des coups dont le mot principal
-est un mot favori (issue #452, lot J — vaut 0 pour un joueur dont le
-personnage n'a pas de liste de mots favoris) — avec écart-type ou IC95 selon
-le cas (voir :class:`IndicateursPartieJoueur` pour la définition exacte de
-chacun).
+leur **style** de jeu : deux configs peuvent être aussi fortes l'une que
+l'autre sans jouer pareil, mais une seule partie à la main ne permet pas de
+trancher (le style y est noyé dans le hasard du tirage). Ce script calcule
+donc, en plus du résumé de force (inchangé), des indicateurs de style par
+joueur sur l'ensemble des parties : part des coups touchant une case à
+multiplicateur ou un mot double/triple, lettres posées et points par coup,
+longueur du mot principal, scrabbles/jokers/passes par partie, points et tour
+de pose du joker, pénalité des lettres restantes en fin de partie — avec
+écart-type ou IC95 selon le cas (voir :class:`IndicateursPartieJoueur` pour la
+définition exacte de chacun).
 Affichés en tableau comparatif A vs B à la fin du résumé (sauf en mode
 ``--comparer``, qui relit un CSV sans le détail par coup nécessaire), et
 exportés par partie et par joueur dans le CSV (``--csv``) pour être rejoués
@@ -127,9 +118,9 @@ ultérieurement.
 Ces indicateurs sont calculés **après coup**, en relecture pure de
 ``Partie.historique`` et des chevalets finaux (voir
 :func:`_calculer_indicateurs_joueur`) : ils ne touchent ni au moteur d'IA, ni
-aux réglages par niveau, ni aux personnages, ni au tirage aléatoire — les
-graines, les parties jouées et les résultats de force (victoire, score moyen)
-restent rigoureusement identiques à une mesure sans ces indicateurs.
+aux réglages par niveau, ni au tirage aléatoire — les graines, les parties
+jouées et les résultats de force (victoire, score moyen) restent
+rigoureusement identiques à une mesure sans ces indicateurs.
 
 Pourquoi hors de la suite pytest
 ---------------------------------
@@ -175,91 +166,6 @@ Comparer deux exports CSV ::
 
     python scripts/mesurer_force_niveaux.py --comparer avant.csv apres.csv
 
-Personnage contre Classique, au même niveau (issue #439, lot B) — Opportuniste
-contre Classique en INTERMEDIAIRE, vocabulaire du jeu réel ::
-
-    python scripts/mesurer_force_niveaux.py INTERMEDIAIRE INTERMEDIAIRE \\
-        --personnage-a opportuniste --personnage-b classique --vocab palier \\
-        --parties 200
-
-Style de jeu Opportuniste contre Classique, à force égale (issue #446) — mêmes
-commandes que ci-dessus, deux niveaux, avec export CSV pour réanalyse des
-indicateurs de style (voir « Indicateurs de style » ci-dessus) ::
-
-    python scripts/mesurer_force_niveaux.py AVANCE AVANCE \\
-        --personnage-a opportuniste --personnage-b classique --vocab palier \\
-        --parties 200 --csv style_opportuniste_vs_classique_avance.csv
-
-    python scripts/mesurer_force_niveaux.py INTERMEDIAIRE INTERMEDIAIRE \\
-        --personnage-a opportuniste --personnage-b classique --vocab palier \\
-        --parties 200 --csv style_opportuniste_vs_classique_intermediaire.csv
-
-Style de jeu Chasseur de scrabbles contre Classique (issue #450, lot H bis) —
-même commande qu'Opportuniste ci-dessus, à chacun des quatre niveaux où la
-mesure du lot H (issue #448) avait montré un style indiscernable
-(Intermédiaire, Avancé, Expert, Champion du monde) : le vocabulaire étendu
-(``vocabulaire_long``) ne devrait faire la différence qu'aux deux premiers
-(vocabulaire du niveau restreint) — Expert/Champion du monde jouent déjà sur
-le lexique complet, donc sans aucun avantage de style attendu ::
-
-    python scripts/mesurer_force_niveaux.py INTERMEDIAIRE INTERMEDIAIRE \\
-        --personnage-a chasseur_de_scrabbles --personnage-b classique \\
-        --vocab palier --parties 100 \\
-        --csv style_chasseur_vs_classique_intermediaire.csv
-
-    python scripts/mesurer_force_niveaux.py AVANCE AVANCE \\
-        --personnage-a chasseur_de_scrabbles --personnage-b classique \\
-        --vocab palier --parties 100 \\
-        --csv style_chasseur_vs_classique_avance.csv
-
-    python scripts/mesurer_force_niveaux.py EXPERT EXPERT \\
-        --personnage-a chasseur_de_scrabbles --personnage-b classique \\
-        --vocab palier --parties 100 \\
-        --csv style_chasseur_vs_classique_expert.csv
-
-    python scripts/mesurer_force_niveaux.py CHAMPION_DU_MONDE CHAMPION_DU_MONDE \\
-        --personnage-a chasseur_de_scrabbles --personnage-b classique \\
-        --vocab palier --parties 100 \\
-        --csv style_chasseur_vs_classique_champion.csv
-
-Style de jeu Titeuf contre Classique (issue #452, lot J) — Débutant est le
-seul niveau où Titeuf est disponible, vocabulaire du jeu réel (palier
-``debutant``) ; le tableau de style affiche « Coups dont le mot principal est
-un mot favori » pour vérifier l'objectif de comportement (joué dans environ
-la moitié des cas ou plus quand il est jouable), sans que Titeuf soit
-nettement plus fort ou plus faible que Classique au même niveau ::
-
-    python scripts/mesurer_force_niveaux.py DEBUTANT DEBUTANT \\
-        --personnage-a titeuf --personnage-b classique \\
-        --vocab palier --parties 100 \\
-        --csv style_titeuf_vs_classique_debutant.csv
-
-Style de jeu Lettré contre Classique (issue #454, lot K) — Avancé, Expert et
-Champion du monde sont les trois niveaux où Lettré est disponible
-(provisoire, voir ``scrabble.moteur.personnages.NIVEAUX_LETTRE``) ;
-contrairement à Titeuf (Débutant, tirage pondéré), ces trois niveaux jouent
-toujours leur meilleur coup, donc c'est le bonus de score
-(``bonus_favori``), pas le tirage, qui doit faire la différence — le tableau
-de style affiche la même colonne « Coups dont le mot principal est un mot
-favori » que pour Titeuf (indicateur générique, lit la liste du personnage
-de CHAQUE joueur). 200 parties par niveau, comme demandé pour juger de la
-force et du style ::
-
-    python scripts/mesurer_force_niveaux.py AVANCE AVANCE \\
-        --personnage-a lettre --personnage-b classique \\
-        --vocab palier --parties 200 \\
-        --csv style_lettre_vs_classique_avance.csv
-
-    python scripts/mesurer_force_niveaux.py EXPERT EXPERT \\
-        --personnage-a lettre --personnage-b classique \\
-        --vocab palier --parties 200 \\
-        --csv style_lettre_vs_classique_expert.csv
-
-    python scripts/mesurer_force_niveaux.py CHAMPION_DU_MONDE CHAMPION_DU_MONDE \\
-        --personnage-a lettre --personnage-b classique \\
-        --vocab palier --parties 200 \\
-        --csv style_lettre_vs_classique_champion.csv
-
 Sans argument, oppose FACILE à DEBUTANT sur 100 parties, vocabulaire ``complet``
 (comportement historique #362). Les niveaux valides sont les noms de
 :class:`~scrabble.moteur.ia.Niveau` : DEBUTANT, FACILE, INTERMEDIAIRE, AVANCE,
@@ -298,10 +204,9 @@ from scrabble.dictionnaire.dictionnaire import (
     obtenir_trie_ia,
 )
 from scrabble.moteur import ia
-from scrabble.moteur.ia import Niveau, ProfilPersonnage, resoudre_palier
+from scrabble.moteur.ia import Niveau, resoudre_palier
 from scrabble.moteur.ordre import determiner_ordre_jeu
 from scrabble.moteur.partie import ACTION_COUP, ACTION_PASSE, Joueur, Partie
-from scrabble.moteur.personnages import PERSONNAGES, profil_pour_niveau
 from scrabble.regles.plateau import TypeCase
 
 #: Nombre de parties par défaut : modeste pour qu'un lancement sans argument
@@ -337,23 +242,11 @@ class ConfigJoueur:
     """Configuration d'un camp (A ou B) pour une mesure (issue #372).
 
     Découple la stratégie (``niveau``), le vocabulaire (``vocab``) et le
-    calibrage stratégique (``malus``/``bonus``/``poids_leave``, ou
-    ``personnage``), pour pouvoir faire varier un seul facteur à la fois.
-    ``vocab`` à ``None`` signifie « suivre le mode ``--vocab`` global » (voir
-    :func:`_cle_vocab_effective`) ; ``malus``/``bonus``/``poids_leave`` à
-    ``None`` signifient « valeur de production du niveau, non surchargée ».
-
-    ``personnage`` (issue #439, lot B) nomme une clé de
-    :data:`scrabble.moteur.personnages.PERSONNAGES` — son
-    :class:`~scrabble.moteur.ia.ProfilPersonnage` est transmis directement à
-    :func:`~scrabble.moteur.ia.choisir_coup` (voir :meth:`profil`), la même
-    voie que celle qu'emprunterait un futur appelant en production (lot A,
-    issue #438), par opposition aux surcharges ``malus``/``bonus``/
-    ``poids_leave`` ci-dessus qui patchent transitoirement les dicts indexés
-    par niveau (:func:`_strategie_surchargee`). Les deux mécanismes se
-    composent sans conflit (le profil de personnage s'applique par-dessus la
-    valeur — éventuellement déjà patchée — du niveau), exactement comme en
-    production.
+    calibrage stratégique (``malus``/``bonus``/``poids_leave``), pour pouvoir
+    faire varier un seul facteur à la fois. ``vocab`` à ``None`` signifie
+    « suivre le mode ``--vocab`` global » (voir :func:`_cle_vocab_effective`) ;
+    ``malus``/``bonus``/``poids_leave`` à ``None`` signifient « valeur de
+    production du niveau, non surchargée ».
     """
 
     niveau: Niveau
@@ -361,33 +254,13 @@ class ConfigJoueur:
     malus: int | None = None
     bonus: int | None = None
     poids_leave: float | None = None
-    personnage: str | None = None
-
-    def profil(self) -> ProfilPersonnage | None:
-        """Résout :attr:`personnage` vers son :class:`~scrabble.moteur.ia.ProfilPersonnage`.
-
-        ``None`` si aucun personnage n'est renseigné (comportement standard du
-        niveau, éventuellement patché par ``malus``/``bonus``/``poids_leave``).
-
-        Passe par :func:`~scrabble.moteur.personnages.profil_pour_niveau`
-        (issue #451, lot H ter), pas par l'accès direct ``PERSONNAGES[...].profil``,
-        pour que les surcharges par niveau d'un personnage (p. ex.
-        ``part_vocabulaire_long`` de Chasseur de scrabbles) s'appliquent à la
-        mesure avec :attr:`niveau` — c'est le même chemin que le jeu réel
-        (:func:`scrabble.ui.jeu._profil_joueur_ia`), condition nécessaire pour
-        que le tirage pondéré et la part de vocabulaire long réglés par
-        personnage s'appliquent identiquement ici et en partie.
-        """
-        if self.personnage is None:
-            return None
-        return profil_pour_niveau(self.personnage, self.niveau)
 
     def label(self) -> str:
         """Libellé lisible du camp, annotant les écarts à la config par défaut.
 
         Ex. ``CHAMPION_DU_MONDE[malus=0]`` ou ``EXPERT[vocab=avance]``. Sert de
         base aux entêtes CSV et aux lignes de résumé pour distinguer deux camps
-        de même niveau mais de calibrage/vocabulaire/personnage différent.
+        de même niveau mais de calibrage/vocabulaire différent.
         """
         annotations: list[str] = []
         if self.vocab is not None:
@@ -398,8 +271,6 @@ class ConfigJoueur:
             annotations.append(f"bonus={self.bonus}")
         if self.poids_leave is not None:
             annotations.append(f"poids_leave={self.poids_leave}")
-        if self.personnage is not None:
-            annotations.append(f"personnage={self.personnage}")
         if not annotations:
             return self.niveau.name
         return f"{self.niveau.name}[{','.join(annotations)}]"
@@ -452,11 +323,6 @@ class IndicateursPartieJoueur:
     * « pénalité lettres restantes » : :meth:`~scrabble.moteur.partie.Joueur.valeur_chevalet`
       du joueur en fin de partie (le chevalet n'est pas vidé par
       :meth:`Partie._terminer`, seul le score l'intègre déjà en soustraction).
-    * « mot favori » (issue #452, lot J) : le mot principal (défini comme
-      ci-dessus) figure dans la liste de mots favoris du personnage de ce
-      joueur (:attr:`~scrabble.moteur.ia.ProfilPersonnage.mots_favoris`,
-      transmise à :func:`_calculer_indicateurs_joueur` par l'appelant) —
-      vide (donc toujours 0) pour un personnage sans liste.
     """
 
     coups_poses: int = 0
@@ -471,7 +337,6 @@ class IndicateursPartieJoueur:
     tours_coups_joker: list[int] = field(default_factory=list)
     passes: int = 0
     penalite_fin: int = 0
-    coups_mot_favori: int = 0
 
 
 #: Types de case comptant comme « mot double ou triple » pour les indicateurs
@@ -484,7 +349,6 @@ def _calculer_indicateurs_joueur(
     historique: list,
     prefixe_nom: str,
     penalite_fin: int,
-    mots_favoris: frozenset[str] = frozenset(),
 ) -> IndicateursPartieJoueur:
     """Calcule les indicateurs de style d'un joueur depuis l'historique d'une partie.
 
@@ -496,12 +360,6 @@ def _calculer_indicateurs_joueur(
     appel à :func:`~scrabble.moteur.ia.choisir_coup` ni au générateur aléatoire,
     donc aucune incidence sur le déroulement ou le résultat de la partie (point
     3 de l'issue #446).
-
-    ``mots_favoris`` (issue #452, lot J) est la liste de mots favoris du
-    personnage de CE joueur (:attr:`~scrabble.moteur.ia.ProfilPersonnage.mots_favoris`),
-    résolue par l'appelant — vide par défaut (cas de tout personnage sans
-    liste, pour lequel :attr:`IndicateursPartieJoueur.coups_mot_favori` reste
-    donc toujours à 0, comme demandé par l'issue).
     """
     ind = IndicateursPartieJoueur(penalite_fin=penalite_fin)
     for tour, entree in enumerate(historique, start=1):
@@ -527,8 +385,6 @@ def _calculer_indicateurs_joueur(
             detail.mots[0].texte if detail.mots else "".join(t.lettre for t in entree.coup.tuiles)
         )
         ind.longueur_mot_principal.append(len(mot_principal))
-        if mots_favoris and mot_principal in mots_favoris:
-            ind.coups_mot_favori += 1
         if detail.bonus_scrabble > 0:
             ind.scrabbles += 1
         positions_neuves = set(entree.positions_posees)
@@ -717,12 +573,9 @@ def jouer_une_partie(
     génération explicitement à :func:`~scrabble.moteur.ia.choisir_coup` plutôt
     que de s'en remettre au mapping ``{Niveau: Trie}`` de la partie, qui ne
     saurait distinguer deux camps de même niveau au vocabulaire différent. Le
-    Trie complet ``dictionnaire`` sert à la **validation** des coups et, pour
-    un personnage ``vocabulaire_long`` (issue #450, lot H bis, Chasseur de
-    scrabbles), de lexique complet transmis à ``choisir_coup`` — même chemin
-    que le jeu réel (``Partie.jouer_tour_ia``), ignoré par tout profil qui ne
-    le demande pas. Les surcharges stratégiques du camp sont appliquées, coup
-    par coup, par :func:`_strategie_surchargee`.
+    Trie complet ``dictionnaire`` sert à la **validation** des coups. Les
+    surcharges stratégiques du camp sont appliquées, coup par coup, par
+    :func:`_strategie_surchargee`.
     """
     graine_sac, graine_ordre, graine_ia_a, graine_ia_b = _deriver_graines(graine_partie)
 
@@ -766,14 +619,6 @@ def jouer_une_partie(
                 trie_joueur,
                 joueur.niveau,
                 rng_joueur,
-                profil=config_joueur.profil(),
-                # Lexique complet pour le style « vocabulaire long » (issue
-                # #450, lot H bis, Chasseur de scrabbles) : ``dictionnaire``
-                # est déjà le Trie complet chargé pour la validation — même
-                # chemin que le jeu réel (``Partie.jouer_tour_ia``). Ignoré
-                # par ``choisir_coup`` pour tout profil qui ne le demande
-                # pas, donc aucun effet sur les configs sans ce personnage.
-                dictionnaire_complet=dictionnaire,
             )
         if coup is None:
             partie.passer()
@@ -788,25 +633,15 @@ def jouer_une_partie(
     # ci-dessus (point 3 de l'issue). Les noms de joueurs ``f"A:{...}"`` /
     # ``f"B:{...}"`` fixés plus haut servent de préfixe pour distinguer les
     # deux camps dans l'historique, indépendamment de qui a commencé.
-    # ``mots_favoris`` (issue #452, lot J) : résolu depuis le profil de
-    # CHAQUE camp — vide pour un personnage sans liste (Classique,
-    # Opportuniste, Chasseur de scrabbles), ce qui laisse
-    # ``coups_mot_favori`` à 0 pour eux, comme demandé par l'issue.
-    profil_a = config_a.profil()
-    profil_b = config_b.profil()
-    mots_favoris_a = profil_a.mots_favoris if profil_a is not None else None
-    mots_favoris_b = profil_b.mots_favoris if profil_b is not None else None
     indicateurs_a = _calculer_indicateurs_joueur(
         partie.historique,
         "A:",
         joueur_a.valeur_chevalet(),
-        mots_favoris=mots_favoris_a or frozenset(),
     )
     indicateurs_b = _calculer_indicateurs_joueur(
         partie.historique,
         "B:",
         joueur_b.valeur_chevalet(),
-        mots_favoris=mots_favoris_b or frozenset(),
     )
 
     return ResultatPartie(
@@ -856,7 +691,6 @@ _INDICATEURS_STYLE = (
     ("part_1_2_lettres", "Coups de une ou deux lettres", "proportion"),
     ("points_par_coup", "Points par coup", "moyenne"),
     ("longueur_mot_principal", "Longueur du mot principal", "moyenne"),
-    ("part_mot_favori", "Coups dont le mot principal est un mot favori", "proportion"),
     ("scrabbles_par_partie", "Scrabbles (7 lettres) par partie", "moyenne"),
     ("jokers_par_partie", "Jokers joués par partie", "moyenne"),
     ("points_coup_joker", "  points du coup où un joker est posé", "moyenne_opt"),
@@ -881,7 +715,6 @@ def _stats_style(resultats: list[ResultatPartie], cote: str) -> dict[str, tuple[
     total_coups = sum(i.coups_poses for i in inds)
     total_bonus = sum(i.coups_touchant_multiplicateur for i in inds)
     total_mdt = sum(i.coups_touchant_mot_double_triple for i in inds)
-    total_mot_favori = sum(i.coups_mot_favori for i in inds)
     lettres = [l for i in inds for l in i.lettres_posees]
     points_coup = [p for i in inds for p in i.points_par_coup]
     longueur_mot = [l for i in inds for l in i.longueur_mot_principal]
@@ -910,7 +743,6 @@ def _stats_style(resultats: list[ResultatPartie], cote: str) -> dict[str, tuple[
         "part_1_2_lettres": proportion(coups_1_2, total_coups),
         "points_par_coup": moyenne(points_coup),
         "longueur_mot_principal": moyenne(longueur_mot),
-        "part_mot_favori": proportion(total_mot_favori, total_coups),
         "scrabbles_par_partie": moyenne(scrabbles_partie),
         "jokers_par_partie": moyenne(jokers_partie),
         "points_coup_joker": moyenne(points_joker),
@@ -1065,7 +897,6 @@ _COLONNES_STYLE = (
     "part_1_2_lettres",
     "points_moy",
     "longueur_mot_moy",
-    "part_mot_favori",
     "scrabbles",
     "jokers",
     "points_coup_joker_moy",
@@ -1093,7 +924,6 @@ def _valeurs_style_csv(ind: IndicateursPartieJoueur) -> list:
         if ind.lettres_posees
         else ""
     )
-    part_mot_favori = ind.coups_mot_favori / ind.coups_poses if ind.coups_poses else ""
     return [
         ind.coups_poses,
         part_bonus,
@@ -1102,7 +932,6 @@ def _valeurs_style_csv(ind: IndicateursPartieJoueur) -> list:
         part_1_2,
         moyenne(ind.points_par_coup),
         moyenne(ind.longueur_mot_principal),
-        part_mot_favori,
         ind.scrabbles,
         ind.nb_jokers,
         moyenne(ind.points_coups_joker),
@@ -1309,16 +1138,6 @@ def _parse_niveau(valeur: str) -> Niveau:
         ) from exc
 
 
-def _parse_personnage(valeur: str) -> str:
-    cle = valeur.lower()
-    if cle not in PERSONNAGES:
-        noms = ", ".join(sorted(PERSONNAGES))
-        raise argparse.ArgumentTypeError(
-            f"Personnage inconnu : {valeur!r}. Valeurs possibles : {noms}."
-        )
-    return cle
-
-
 def _parse_vocab(valeur: str) -> str:
     cle = valeur.lower()
     if cle not in _CLES_VOCAB_VALIDES:
@@ -1400,18 +1219,6 @@ def _construire_parser() -> argparse.ArgumentParser:
         help="Surcharge _POIDS_LEAVE du niveau du camp B (idem).",
     )
     parser.add_argument(
-        "--personnage-a", type=_parse_personnage, default=None,
-        help="Personnage IA du camp A (issue #439, lot B), en plus de son "
-        f"niveau. Valeurs : {', '.join(sorted(PERSONNAGES))}. Son "
-        "ProfilPersonnage est transmis à choisir_coup en plus de "
-        "--malus-a/--bonus-a/--poids-leave-a (les deux mécanismes se "
-        "composent).",
-    )
-    parser.add_argument(
-        "--personnage-b", type=_parse_personnage, default=None,
-        help="Personnage IA du camp B (idem --personnage-a).",
-    )
-    parser.add_argument(
         "--comparer", type=Path, nargs=2, metavar=("CSV1", "CSV2"), default=None,
         help="Mode comparaison : relit deux CSV produits par --csv et affiche "
         "l'écart graine par graine, sans rejouer de partie.",
@@ -1436,7 +1243,6 @@ def main(argv: list[str] | None = None) -> None:
         malus=args.malus_a,
         bonus=args.bonus_a,
         poids_leave=args.poids_leave_a,
-        personnage=args.personnage_a,
     )
     config_b = ConfigJoueur(
         niveau=args.niveau_b,
@@ -1444,7 +1250,6 @@ def main(argv: list[str] | None = None) -> None:
         malus=args.malus_b,
         bonus=args.bonus_b,
         poids_leave=args.poids_leave_b,
-        personnage=args.personnage_b,
     )
     executer_mesure(
         config_a,

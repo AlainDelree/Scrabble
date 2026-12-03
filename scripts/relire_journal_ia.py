@@ -3,14 +3,13 @@
 
 Contexte
 --------
-Pour juger le style d'un personnage (Opportuniste, et d'autres plus tard), il
-faut voir ce qu'un ordinateur avait comme lettres et quels coups il aurait pu
-jouer, pas seulement le coup qu'il a choisi. Depuis l'issue #445, chaque action
-d'un ordinateur (coup, passe) enregistre dans la sauvegarde de la partie son
-chevalet juste avant l'action et les meilleurs coups qu'il avait, selon le
-score stratégique — voir :mod:`scrabble.moteur.ia`
-(:func:`~scrabble.moteur.ia.evaluer_coups`) et :mod:`scrabble.moteur.partie`
-(:class:`~scrabble.moteur.partie.JournalDecisionIA`).
+Pour juger le style d'un niveau d'IA, il faut voir ce qu'un ordinateur avait
+comme lettres et quels coups il aurait pu jouer, pas seulement le coup qu'il a
+choisi. Depuis l'issue #445, chaque action d'un ordinateur (coup, passe)
+enregistre dans la sauvegarde de la partie son chevalet juste avant l'action
+et les meilleurs coups qu'il avait, selon le score stratégique — voir
+:mod:`scrabble.moteur.ia` (:func:`~scrabble.moteur.ia.evaluer_coups`) et
+:mod:`scrabble.moteur.partie` (:class:`~scrabble.moteur.partie.JournalDecisionIA`).
 
 Ce script affiche ce journal sous une forme lisible, collable dans une
 conversation : un tableau texte, tour par tour, suivi d'un résumé par joueur.
@@ -54,14 +53,15 @@ _CASES_MOT_DOUBLE_TRIPLE = frozenset({TypeCase.MOT_DOUBLE, TypeCase.MOT_TRIPLE})
 
 
 def _libelle_joueur(config: dict) -> str:
-    """Nom affichable d'un joueur : prénom (personnage, niveau) pour une IA."""
+    """Nom affichable d'un joueur : prénom (niveau) pour une IA.
+
+    Une partie enregistrée avant l'issue #515 porte encore la clé
+    ``personnage`` dans sa configuration JSON : simplement ignorée ici, le
+    registre des personnages n'existant plus.
+    """
     if config["humain"]:
         return f"{config['nom']} (humain)"
     niveau = config.get("niveau") or "?"
-    cle_personnage = config.get("personnage") or ""
-    if cle_personnage and cle_personnage in PERSONNAGES:
-        personnage = PERSONNAGES[cle_personnage].prenom
-        return f"{config['nom']} ({personnage}, {niveau})"
     return f"{config['nom']} ({niveau})"
 
 

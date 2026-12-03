@@ -1,31 +1,25 @@
 """Tests de garde (issue #457) : le joueur humain a accès à TOUT le
-dictionnaire de la partie, quel que soit le personnage ou le niveau de
-l'ordinateur adverse.
+dictionnaire de la partie, quel que soit le niveau de l'ordinateur adverse.
 
 Contexte (voir le rapport de l'issue #457 et les docstrings de
 ``scrabble.moteur.partie.Partie``/``creer_partie``) : ``Partie.dictionnaire``
 (le Trie complet transmis à :func:`~scrabble.moteur.partie.creer_partie`)
 valide **toujours** un coup, qu'il soit joué par un humain ou par une IA —
-``dictionnaires_ia``/:class:`~scrabble.moteur.ia.ProfilPersonnage`
-(vocabulaire par palier, mots longs, mots favoris) ne pilotent QUE la
+``dictionnaires_ia`` (vocabulaire par palier) ne pilote QUE la
 **génération** des coups candidats de l'IA
 (:func:`scrabble.moteur.ia.choisir_coup`), jamais la validation. Ces tests
 fabriquent de petits dictionnaires (le dictionnaire réel n'est pas disponible
 dans ce worktree isolé, voir la contrainte de l'issue) pour démontrer :
 
 1. :class:`TestValidationHumaineIdentiqueQuelleQueSoitLaConfiguration` — sur
-   toutes les combinaisons niveau × personnage du registre, la validation
-   d'un coup humain accepte exactement l'échantillon attendu du dictionnaire
-   complet de la partie, identique à une partie sans ordinateur ;
+   tous les niveaux, la validation d'un coup humain accepte exactement
+   l'échantillon attendu du dictionnaire complet de la partie, identique à
+   une partie sans ordinateur ;
 2. :class:`TestIdentiteDictionnaireValidation` — l'objet dictionnaire de
    validation de la partie est le MÊME objet, quelle que soit la
    configuration de l'ordinateur, sans qu'aucun filtre de vocabulaire de
    l'IA ne lui soit appliqué ;
-3. :class:`TestCoherenceMotsJouesParOrdinateur` — tout mot qu'un personnage à
-   liste de mots favoris/longs mots peut réellement jouer (donc absent du
-   vocabulaire restreint de son niveau) est un mot que la validation humaine
-   accepte ;
-4. :class:`TestGardeOptionBelgicisme` — l'option belgicismes (séparée, choisie
+3. :class:`TestGardeOptionBelgicisme` — l'option belgicismes (séparée, choisie
    par le joueur) n'est ni activée ni désactivée par cette règle : dans
    chaque état, la validation humaine suit exactement le dictionnaire complet
    de cet état, quelle que soit la configuration de l'ordinateur.
@@ -33,14 +27,11 @@ dans ce worktree isolé, voir la contrainte de l'issue) pour démontrer :
 
 from __future__ import annotations
 
-import random
-
 import pytest
 
 from scrabble.dictionnaire.dictionnaire import Trie
-from scrabble.moteur.ia import Niveau, choisir_coup, resoudre_palier
+from scrabble.moteur.ia import Niveau, resoudre_palier
 from scrabble.moteur.partie import creer_partie
-from scrabble.moteur.personnages import PERSONNAGES
 from scrabble.moteur.plateau_partie import (
     CENTRE,
     Coup,
@@ -59,7 +50,7 @@ from scrabble.moteur.validation import coup_valide
 MOT_COURANT = "SOLEIL"
 #: Absent du vocabulaire restreint simulé d'un niveau, présent au complet.
 MOT_RARE_HORS_NIVEAU = "ANTILOPE"
-#: Présent dans une liste de mots favoris (Titeuf/Lettré).
+#: Mot fabriqué quelconque, hors vocabulaire restreint simulé d'un niveau.
 MOT_FAVORI = "ZINZIN"
 #: Mot court, hors vocabulaire restreint simulé d'un niveau.
 MOT_COURT_HORS_NIVEAU = "AS"
@@ -98,7 +89,7 @@ def _trie_complet(avec_belgicisme: bool = False) -> Trie:
 def _trie_restreint() -> Trie:
     """Vocabulaire restreint fabriqué d'un palier (simule un niveau filtré) :
     ne connaît que le mot courant — tous les autres mots de l'échantillon
-    (rare, favori, court, long) lui sont étrangers, pour vérifier qu'ils
+    (rare, quelconque, court, long) lui sont étrangers, pour vérifier qu'ils
     restent néanmoins jouables par l'humain."""
     return Trie.depuis_iterable({MOT_COURANT})
 
@@ -125,42 +116,19 @@ def _dictionnaires_ia_pour_niveau(
     return {niveau: trie_restreint}
 
 
-def _combinaisons_niveau_personnage() -> list[tuple[Niveau, str]]:
-    """Toutes les combinaisons niveau × personnage structurellement
-    possibles, dérivées du registre (pas d'une liste codée en dur) pour
-    couvrir automatiquement un futur personnage ajouté à ``PERSONNAGES``.
-
-    Itère directement sur :data:`PERSONNAGES`, PAS sur
-    :func:`personnages_disponibles_a_niveau` (qui exclut désormais les
-    personnages inactifs, issue #459, Chasseur de scrabbles et Lettré) :
-    cette garde porte sur la validation humaine d'une partie en cours, dont
-    le comportement ne doit JAMAIS dépendre de l'activité d'un personnage —
-    exactement le cas d'une partie sauvegardée avant leur désactivation, qui
-    doit continuer de se charger et de se jouer sans aucun changement."""
-    return [
-        (niveau, personnage.cle)
-        for niveau in Niveau
-        for personnage in PERSONNAGES.values()
-        if niveau in personnage.niveaux_disponibles
-    ]
-
-
-def _partie_avec_ordinateur(
-    niveau: Niveau, personnage_cle: str, trie_complet: Trie, trie_restreint: Trie
-):
+def _partie_avec_ordinateur(niveau: Niveau, trie_complet: Trie, trie_restreint: Trie):
     return creer_partie(
         noms_humains=["Alice"],
         dictionnaire=trie_complet,
         nb_ia=1,
         noms_ia=["Robot"],
         niveaux_ia=[niveau],
-        personnages_ia=[personnage_cle],
         dictionnaires_ia=_dictionnaires_ia_pour_niveau(niveau, trie_restreint),
     )
 
 
-_COMBINAISONS = _combinaisons_niveau_personnage()
-_IDS_COMBINAISONS = [f"{niveau.name}-{cle}" for niveau, cle in _COMBINAISONS]
+_NIVEAUX = list(Niveau)
+_IDS_NIVEAUX = [niveau.name for niveau in _NIVEAUX]
 
 
 # --------------------------------------------------------------------------- #
@@ -171,26 +139,18 @@ _IDS_COMBINAISONS = [f"{niveau.name}-{cle}" for niveau, cle in _COMBINAISONS]
 
 class TestValidationHumaineIdentiqueQuelleQueSoitLaConfiguration:
     """La validation d'un coup humain accepte exactement l'échantillon
-    attendu du dictionnaire complet, pour toute combinaison niveau ×
-    personnage disponible."""
+    attendu du dictionnaire complet, pour tout niveau d'ordinateur."""
 
-    @pytest.mark.parametrize(
-        "niveau,personnage_cle", _COMBINAISONS, ids=_IDS_COMBINAISONS
-    )
-    def test_echantillon_complet_accepte_quelle_que_soit_la_config(
-        self, niveau, personnage_cle
-    ):
+    @pytest.mark.parametrize("niveau", _NIVEAUX, ids=_IDS_NIVEAUX)
+    def test_echantillon_complet_accepte_quelle_que_soit_la_config(self, niveau):
         trie_complet = _trie_complet()
-        partie = _partie_avec_ordinateur(
-            niveau, personnage_cle, trie_complet, _trie_restreint()
-        )
+        partie = _partie_avec_ordinateur(niveau, trie_complet, _trie_restreint())
         for mot, attendu in ECHANTILLON:
             resultat = coup_valide(
                 PlateauPartie(), _coup_au_centre(mot), partie.dictionnaire
             )
             assert resultat is attendu, (
-                f"{mot!r} : attendu {attendu}, obtenu {resultat} "
-                f"(niveau={niveau}, personnage={personnage_cle!r})"
+                f"{mot!r} : attendu {attendu}, obtenu {resultat} (niveau={niveau})"
             )
 
     def test_identique_a_une_partie_sans_ordinateur(self):
@@ -206,17 +166,14 @@ class TestValidationHumaineIdentiqueQuelleQueSoitLaConfiguration:
             for mot, _ in ECHANTILLON
         }
         trie_restreint = _trie_restreint()
-        for niveau, personnage_cle in _COMBINAISONS:
-            partie = _partie_avec_ordinateur(
-                niveau, personnage_cle, trie_complet, trie_restreint
-            )
+        for niveau in _NIVEAUX:
+            partie = _partie_avec_ordinateur(niveau, trie_complet, trie_restreint)
             for mot, _ in ECHANTILLON:
                 resultat = coup_valide(
                     PlateauPartie(), _coup_au_centre(mot), partie.dictionnaire
                 )
                 assert resultat == resultats_solo[mot], (
-                    f"{mot!r} diverge de la partie solo pour "
-                    f"niveau={niveau}, personnage={personnage_cle!r}"
+                    f"{mot!r} diverge de la partie solo pour niveau={niveau}"
                 )
 
 
@@ -231,17 +188,11 @@ class TestIdentiteDictionnaireValidation:
     l'ordinateur — aucun filtre de vocabulaire de l'IA ne lui est jamais
     appliqué."""
 
-    @pytest.mark.parametrize(
-        "niveau,personnage_cle", _COMBINAISONS, ids=_IDS_COMBINAISONS
-    )
-    def test_dictionnaire_de_la_partie_est_exactement_le_trie_fourni(
-        self, niveau, personnage_cle
-    ):
+    @pytest.mark.parametrize("niveau", _NIVEAUX, ids=_IDS_NIVEAUX)
+    def test_dictionnaire_de_la_partie_est_exactement_le_trie_fourni(self, niveau):
         trie_complet = _trie_complet()
         trie_restreint = _trie_restreint()
-        partie = _partie_avec_ordinateur(
-            niveau, personnage_cle, trie_complet, trie_restreint
-        )
+        partie = _partie_avec_ordinateur(niveau, trie_complet, trie_restreint)
         assert partie.dictionnaire is trie_complet
         # Quand un palier restreint existe pour ce niveau, il reste un objet
         # séparé — jamais substitué au dictionnaire de validation.
@@ -251,8 +202,8 @@ class TestIdentiteDictionnaireValidation:
 
     def test_dictionnaire_partage_entre_partie_solo_et_partie_avec_ordinateurs(self):
         """Deux parties construites avec le même Trie complet partagent le
-        même objet de validation, peu importe le nombre, le niveau ou le
-        personnage des ordinateurs."""
+        même objet de validation, peu importe le nombre ou le niveau des
+        ordinateurs."""
         trie_complet = _trie_complet()
         partie_solo = creer_partie(noms_humains=["Alice"], dictionnaire=trie_complet)
         partie_avec_ia = creer_partie(
@@ -261,166 +212,8 @@ class TestIdentiteDictionnaireValidation:
             nb_ia=1,
             noms_ia=["Robot"],
             niveaux_ia=[Niveau.EXPERT],
-            personnages_ia=["lettre"],
         )
         assert partie_solo.dictionnaire is partie_avec_ia.dictionnaire is trie_complet
-
-
-# --------------------------------------------------------------------------- #
-# Point 3 de l'issue #457 : cohérence avec ce que joue réellement l'ordinateur.
-# --------------------------------------------------------------------------- #
-
-
-class TestCoherenceMotsJouesParOrdinateur:
-    """Tout mot qu'un personnage peut jouer grâce à ``mots_favoris`` /
-    ``vocabulaire_long`` (donc absent du vocabulaire restreint de son
-    niveau) doit être un mot accepté par la validation d'un coup humain — la
-    même qui gagne le droit de l'appliquer réellement sur le plateau (voir
-    ``Partie.jouer_tour_ia`` -> ``Partie.jouer_coup`` ->
-    ``valider_coup(..., self.dictionnaire)``, jamais
-    ``self.dictionnaires_ia``)."""
-
-    # -- Scénario Titeuf (mot favori court, tirage pondéré) -------------- #
-
-    @staticmethod
-    def _plateau_titeuf() -> PlateauPartie:
-        plateau = PlateauPartie()
-        plateau.poser_coup(
-            Coup(7, 6, Direction.HORIZONTALE, tuiles_depuis_chaine("Z"))
-        )
-        return plateau
-
-    def test_mot_favori_joue_par_titeuf_est_accepte_par_la_validation_humaine(self):
-        """``mots_favoris`` est forcé au mot du scénario (``CACA``) plutôt
-        que lu depuis le profil réel de Titeuf : la liste chargée depuis
-        ``titeuf_mots_favoris.txt`` (fichier local facultatif, non suivi par
-        git depuis #487) peut être vide dans un clone neuf ou un worktree
-        isolé (issue #491) — seul ``mots_favoris`` est remplacé, le reste du
-        profil (ex. ``poids_tirage_favori``) reste celui réellement réglé."""
-        from dataclasses import replace
-
-        plateau = self._plateau_titeuf()
-        chevalet = list("CACAXYW")
-        dico_niveau = Trie.depuis_iterable(("ZX", "ZY", "ZW"))
-        dico_complet = Trie.depuis_iterable(("ZX", "ZY", "ZW", "CACA", "ZC"))
-        profil = replace(
-            PERSONNAGES["titeuf"].profil, mots_favoris=frozenset({"CACA"})
-        )
-
-        au_moins_un_favori_joue = False
-        for graine in range(100):
-            coup = choisir_coup(
-                plateau,
-                chevalet,
-                dico_niveau,
-                Niveau.DEBUTANT,
-                random.Random(graine),
-                profil=profil,
-                dictionnaire_complet=dico_complet,
-            )
-            if coup is None:
-                continue
-            mot = "".join(tuile.lettre for tuile in coup.tuiles)
-            if mot != "CACA":
-                continue
-            au_moins_un_favori_joue = True
-            # Absent du vocabulaire restreint du niveau de l'ordinateur...
-            assert not dico_niveau.contient(mot)
-            # ... mais accepté par la validation qui gagne un coup humain.
-            assert coup_valide(plateau, coup, dico_complet)
-        assert au_moins_un_favori_joue
-
-    # -- Scénario Lettré (mot favori long, bonus de score déterministe) -- #
-
-    @staticmethod
-    def _plateau_lettre() -> PlateauPartie:
-        plateau = PlateauPartie()
-        plateau.poser_coup(
-            Coup(7, 11, Direction.HORIZONTALE, tuiles_depuis_chaine("Z"))
-        )
-        plateau.poser_coup(
-            Coup(0, 0, Direction.HORIZONTALE, tuiles_depuis_chaine("A"))
-        )
-        return plateau
-
-    def test_mot_favori_joue_par_lettre_est_accepte_par_la_validation_humaine(self):
-        """Niveau AVANCE seulement : à EXPERT/CHAMPION_DU_MONDE, ce même
-        scénario fabriqué ne fait déjà plus gagner le mot favori à Lettré
-        sur ce dépôt — écart préexistant, confirmé par ``git stash``,
-        indépendant de l'issue #457 (voir
-        ``TestPersonnageLettre.test_lettre_joue_toujours_le_mot_favori_sur_ce_scenario``
-        dans ``tests/test_moteur_personnages.py``, déjà rouge à ces deux
-        niveaux avant tout travail de cette issue) — hors périmètre ici."""
-        plateau = self._plateau_lettre()
-        chevalet = list("OTAZURE")
-        dico_niveau = Trie.depuis_iterable(("ZOTA",))
-        dico_complet = Trie.depuis_iterable(("ZOTA", "AZOTURE"))
-        profil = PERSONNAGES["lettre"].profil
-
-        # Scénario déterministe (voir tests/test_moteur_personnages.py) :
-        # Lettré joue toujours AZOTURE sur ce plateau, à AVANCE.
-        coup = choisir_coup(
-            plateau,
-            chevalet,
-            dico_niveau,
-            Niveau.AVANCE,
-            random.Random(0),
-            profil=profil,
-            dictionnaire_complet=dico_complet,
-        )
-        assert coup is not None
-        mot = "".join(tuile.lettre for tuile in coup.tuiles)
-        assert mot == "AZOTURE"
-        # Absent du vocabulaire restreint du niveau de l'ordinateur...
-        assert not dico_niveau.contient(mot)
-        # ... mais accepté par la validation qui gagne un coup humain.
-        assert coup_valide(plateau, coup, dico_complet)
-
-    # -- Scénario Chasseur de scrabbles (vocabulaire_long, 7 lettres) ---- #
-
-    @staticmethod
-    def _plateau_chasseur() -> PlateauPartie:
-        plateau = PlateauPartie()
-        plateau.poser_coup(
-            Coup(7, 7, Direction.HORIZONTALE, tuiles_depuis_chaine("DA"))
-        )
-        plateau.poser_coup(
-            Coup(0, 10, Direction.HORIZONTALE, tuiles_depuis_chaine("Z"))
-        )
-        return plateau
-
-    @pytest.mark.parametrize("niveau", [Niveau.INTERMEDIAIRE, Niveau.AVANCE])
-    def test_scrabble_long_joue_par_chasseur_est_accepte_par_la_validation_humaine(
-        self, niveau
-    ):
-        plateau = self._plateau_chasseur()
-        chevalet = list("KWXOULN")
-        # Vocabulaire restreint du niveau : ne connaît que les mots déjà sur
-        # le plateau, PAS le mot de 7 lettres qui fait le scrabble.
-        dico_niveau = Trie.depuis_iterable(("DA", "Z", "ZOKWX"))
-        dico_complet = Trie.depuis_iterable(("DA", "Z", "ZOKWX", "AOKWUXLN"))
-        profil = PERSONNAGES["chasseur_de_scrabbles"].profil
-
-        au_moins_un_scrabble_joue = False
-        for graine in range(200):
-            coup = choisir_coup(
-                plateau,
-                chevalet,
-                dico_niveau,
-                niveau,
-                random.Random(graine),
-                profil=profil,
-                dictionnaire_complet=dico_complet,
-            )
-            if coup is None:
-                continue
-            mot = "".join(tuile.lettre for tuile in coup.tuiles)
-            if mot != "AOKWUXLN":
-                continue
-            au_moins_un_scrabble_joue = True
-            assert not dico_niveau.contient(mot)
-            assert coup_valide(plateau, coup, dico_complet)
-        assert au_moins_un_scrabble_joue
 
 
 # --------------------------------------------------------------------------- #
@@ -436,16 +229,10 @@ class TestGardeOptionBelgicisme:
     l'ordinateur."""
 
     @pytest.mark.parametrize("avec_belgicisme", [False, True])
-    @pytest.mark.parametrize(
-        "niveau,personnage_cle", _COMBINAISONS, ids=_IDS_COMBINAISONS
-    )
-    def test_mot_belgicisme_suit_exactement_letat_actif(
-        self, niveau, personnage_cle, avec_belgicisme
-    ):
+    @pytest.mark.parametrize("niveau", _NIVEAUX, ids=_IDS_NIVEAUX)
+    def test_mot_belgicisme_suit_exactement_letat_actif(self, niveau, avec_belgicisme):
         trie_complet = _trie_complet(avec_belgicisme)
-        partie = _partie_avec_ordinateur(
-            niveau, personnage_cle, trie_complet, _trie_restreint()
-        )
+        partie = _partie_avec_ordinateur(niveau, trie_complet, _trie_restreint())
         resultat = coup_valide(
             PlateauPartie(), _coup_au_centre(MOT_BELGICISME), partie.dictionnaire
         )
