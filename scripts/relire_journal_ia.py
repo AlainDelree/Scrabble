@@ -40,7 +40,6 @@ from scrabble.moteur.partie import (
     ACTION_ECHANGE,
     ACTION_PASSE,
 )
-from scrabble.moteur.personnages import PERSONNAGES
 from scrabble.moteur.plateau_partie import PlateauPartie
 from scrabble.persistance.stockage import (
     ActionJournalisee,
