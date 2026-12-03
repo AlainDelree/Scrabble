@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 # (un ``JournalDecisionIA`` par tour, sans rapport) : utiliser le nom ``journal``
 # tel quel masquerait le module pour le reste de la fonction.
 from scrabble import journal as journal_app
-from scrabble.moteur import ia, personnages
+from scrabble.moteur import ia
 from scrabble.moteur.ia import Niveau
 from scrabble.moteur.ordre import determiner_ordre_jeu
 from scrabble.moteur.plateau_partie import Coup, PlateauPartie
@@ -102,22 +102,6 @@ class Joueur:
     Pour un joueur IA (``humain=False``), le champ ``niveau`` indique la
     stratégie de sélection de coup (:class:`~scrabble.moteur.ia.Niveau`).
     Pour un joueur humain, ``niveau`` doit rester ``None``.
-
-    ``personnage`` (issue #438, lot A ; sélectionnable depuis l'issue #440,
-    lot D) est une chaîne vide par défaut. Une fois renseigné, il porte
-    toujours l'identité **réelle** (une clé de
-    :data:`scrabble.moteur.personnages.PERSONNAGES`, p. ex. ``"opportuniste"``)
-    — jamais le libellé « Aléatoire » de l'écran d'accueil, y compris quand
-    c'est un tirage au hasard qui l'a choisi (voir ``personnage_aleatoire``
-    ci-dessous) : une reprise de partie ne doit jamais changer de style de
-    jeu.
-
-    ``personnage_aleatoire`` (issue #440, lot D) indique si ``personnage`` a
-    été obtenu par un tirage « Aléatoire » plutôt que choisi explicitement à
-    l'accueil. Ne change rien au déroulement de la partie — seulement à
-    l'affichage : c'est ce drapeau qui déclenche la révélation d'identité de
-    l'écran de résultat (:func:`scrabble.ui.jeu.revelations_personnages`),
-    jamais affichée pour un personnage choisi explicitement.
     """
 
     nom: str
@@ -125,8 +109,6 @@ class Joueur:
     chevalet: list[str] = field(default_factory=list)
     score: int = 0
     niveau: Niveau | None = None
-    personnage: str = ""
-    personnage_aleatoire: bool = False
 
     def valeur_chevalet(self) -> int:
         """Somme des valeurs des lettres encore sur le chevalet (jokers = 0)."""
@@ -215,8 +197,6 @@ def creer_partie(
     nb_ia: int = 0,
     noms_ia: list[str] | None = None,
     niveaux_ia: list[Niveau] | None = None,
-    personnages_ia: list[str] | None = None,
-    generateur_aleatoire: random.Random | None = None,
     graine: int | None = None,
     tirage_ordre: bool = False,
     bonus_fin_partie: bool = False,
@@ -256,32 +236,6 @@ def creer_partie(
     historique, zéro coût). La validation d'un coup (humain **comme** IA) reste
     toujours sur ``dictionnaire`` complet — voir :class:`Partie`.
 
-    ``personnages_ia`` (issue #440, lot D) donne, par IA, la clé de
-    :data:`scrabble.moteur.personnages.PERSONNAGES` choisie à l'accueil, ou
-    :data:`scrabble.moteur.personnages.CLE_ALEATOIRE` pour un tirage caché.
-    ``None`` (défaut, IA sans entrée) laisse :attr:`Joueur.personnage` à sa
-    chaîne vide historique — comportement inchangé pour tout appelant qui ne
-    renseigne pas ce paramètre. Pour une entrée ``CLE_ALEATOIRE``, un
-    personnage réel est tiré **une seule fois**, ici, uniquement parmi les
-    personnages du registre disponibles au niveau de CETTE IA (issue #447,
-    lot G, :func:`scrabble.moteur.personnages.personnages_disponibles_a_niveau`)
-    ET à la taille de CETTE table (issue #449, lot I,
-    :func:`scrabble.moteur.personnages.personnages_disponibles_a_nb_joueurs`,
-    ``total`` = nombre d'humains + nombre d'IA), Classique compris quand il y
-    figure, via :func:`scrabble.moteur.personnages.tirer_personnage` ;
-    l'identité réelle tirée est celle enregistrée dans
-    :attr:`Joueur.personnage` — jamais le libellé « Aléatoire » — avec
-    :attr:`Joueur.personnage_aleatoire` à ``True`` pour que l'UI sache la
-    révéler en fin de partie. Cette fonction moteur ne vérifie elle-même
-    aucune disponibilité (ni de personnage, ni de niveau, ni de taille de
-    table) : le contrôle a lieu en amont, côté UI
-    (:meth:`~scrabble.ui.accueil.ApiAccueil.ajouter_ordinateur`,
-    :meth:`~scrabble.ui.accueil.ApiAccueil.lancer_partie`) — ``creer_partie``
-    reste utilisable avec n'importe quelle combinaison, y compris pour le
-    script de mesure de force (``scripts/mesurer_force_niveaux.py``).
-    ``generateur_aleatoire`` rend ce tirage déterministe en test ; à défaut
-    (``None``), il retombe sur le module :mod:`random` global.
-
     :raises ValueError: si aucun humain, si ``nb_ia`` est négatif, ou si le
         total de joueurs sort de l'intervalle 1..:data:`MAX_JOUEURS`.
     """
@@ -304,26 +258,7 @@ def creer_partie(
             niveau = niveaux_ia[indice]
         else:
             niveau = Niveau.INTERMEDIAIRE
-        personnage = ""
-        personnage_aleatoire = False
-        if personnages_ia is not None and indice < len(personnages_ia):
-            cle = personnages_ia[indice]
-            if cle == personnages.CLE_ALEATOIRE:
-                personnage = personnages.tirer_personnage(
-                    generateur_aleatoire, niveau, total
-                ).cle
-                personnage_aleatoire = True
-            else:
-                personnage = cle
-        joueurs.append(
-            Joueur(
-                nom=nom,
-                humain=False,
-                niveau=niveau,
-                personnage=personnage,
-                personnage_aleatoire=personnage_aleatoire,
-            )
-        )
+        joueurs.append(Joueur(nom=nom, humain=False, niveau=niveau))
     if tirage_ordre:
         # Hasard de jeu (ordre de tour), jamais un secret.
         resultat = determiner_ordre_jeu(joueurs, random.Random(graine))  # nosec B311
@@ -368,18 +303,10 @@ def recreer_partie_meme_joueurs(
 
     Les joueurs sont regroupés humains puis IA (contrat de :func:`creer_partie`)
     avant l'éventuel tirage d'ordre, qui les réordonne ensuite.
-
-    Le **personnage** de chaque IA (issue #440, lot D) est lui aussi repropagé
-    tel quel, au même titre que le niveau : ``Joueur.personnage`` porte déjà
-    l'identité réelle (jamais le libellé « Aléatoire », voir
-    :func:`creer_partie`), donc aucun nouveau tirage n'a lieu ici même pour un
-    personnage obtenu par tirage au hasard dans la partie d'origine — un
-    « Recommencer » garde le même style de jeu, nouvelle partie ou pas.
     """
     noms_humains = [j.nom for j in partie.joueurs if j.humain]
     noms_ia = [j.nom for j in partie.joueurs if not j.humain]
     niveaux_ia = [j.niveau for j in partie.joueurs if not j.humain]
-    personnages_ia = [j.personnage for j in partie.joueurs if not j.humain]
     # Vocabulaire IA par niveau (issues #206, #369 lot C) : repropagé tel quel.
     # Un mapping vide (IA sur le dictionnaire complet) reste vide côté nouvelle
     # partie — pas besoin de le distinguer explicitement de ``None``, les deux
@@ -390,7 +317,6 @@ def recreer_partie_meme_joueurs(
         nb_ia=len(noms_ia),
         noms_ia=noms_ia,
         niveaux_ia=niveaux_ia,
-        personnages_ia=personnages_ia,
         graine=graine,
         tirage_ordre=tirage_ordre,
         bonus_fin_partie=partie.bonus_fin_partie,
@@ -600,9 +526,7 @@ class Partie:
 
     # -- Tours automatiques (IA) ---------------------------------------- #
 
-    def jouer_tour_ia(
-        self, profil: ia.ProfilPersonnage | None = None
-    ) -> EntreeHistorique:
+    def jouer_tour_ia(self) -> EntreeHistorique:
         """Joue le tour du joueur courant s'il est une IA.
 
         L'IA choisit un coup via :func:`scrabble.moteur.ia.choisir_coup` selon
@@ -612,16 +536,6 @@ class Partie:
         global partagé par toutes les IA de la table (issue #369, lot C) — un
         niveau absent du mapping retombe sur ``dictionnaire`` complet.
 
-        ``profil`` (issue #438, lot A) est transmis à
-        :func:`~scrabble.moteur.ia.choisir_coup`, en plus du niveau — jamais à
-        sa place. ``None`` (défaut) n'est pas transmis du tout (plutôt que
-        transmis explicitement comme ``None``), pour que l'appel reproduise
-        exactement le comportement d'avant son introduction, y compris vis-à-
-        vis des tests qui substituent :func:`~scrabble.moteur.ia.choisir_coup`
-        par un faux sans paramètre ``profil``. Aucun appelant actuel ne
-        renseigne ce paramètre encore (pas de personnage sélectionnable, voir
-        :attr:`Joueur.personnage`).
-
         Journal de décision (issue #445) : le chevalet du joueur juste avant
         l'action et les meilleurs coups qu'il avait sont capturés via
         :func:`~scrabble.moteur.ia.evaluer_coups`, appelé **après**
@@ -630,17 +544,6 @@ class Partie:
         aléatoire, puisque c'est une fonction pure, sans aléa, qui ne fait que
         retrier les mêmes coups générés. Transmis à :meth:`jouer_coup` /
         :meth:`passer` pour être consigné dans l'historique.
-
-        Vocabulaire long (issue #450, lot H bis) : quand ``profil`` a
-        ``vocabulaire_long`` actif, ``self.dictionnaire`` (déjà, pour toute
-        partie, le Trie complet qui valide chaque coup posé) est transmis en
-        plus à :func:`~scrabble.moteur.ia.choisir_coup` et
-        :func:`~scrabble.moteur.ia.evaluer_coups` comme lexique complet —
-        aucun chargement supplémentaire, rien transmis pour les profils qui ne
-        le demandent pas. Même transmission (issue #452, lot J) quand
-        ``profil.mots_favoris`` est renseigné (personnages Titeuf et Lettré,
-        issue #454, lot K) : les deux champs déclenchent indépendamment le
-        même envoi de ``self.dictionnaire``.
 
         :raises ActionInvalide: si le joueur courant est humain, n'a pas de
             niveau défini, ou la partie est finie.
@@ -656,47 +559,10 @@ class Partie:
                 f"Le joueur IA {joueur.nom!r} n'a pas de niveau défini."
             )
         dictionnaire_ia = self.dictionnaires_ia.get(joueur.niveau, self.dictionnaire)
-        # Lexique complet pour le style « vocabulaire long » (issue #450, lot H
-        # bis) : ``self.dictionnaire`` est déjà, pour TOUTE partie, le Trie
-        # complet qui valide chaque coup posé (voir la docstring de
-        # :class:`Partie`) — rien à charger de plus. On ne le transmet à l'IA
-        # que si ``profil.vocabulaire_long`` est actif, pour que les parties
-        # sans Chasseur de scrabbles (ou tout profil qui ne le demande pas)
-        # n'en subissent aucun coût supplémentaire.
-        dictionnaire_complet = (
-            self.dictionnaire
-            if profil is not None and (profil.vocabulaire_long or profil.mots_favoris)
-            else None
-        )
         chevalet_avant = tuple(joueur.chevalet)
-        # ``dictionnaire_complet`` n'est transmis explicitement que lorsqu'il
-        # est réellement nécessaire (profil non None ET vocabulaire_long
-        # actif) : certains tests substituent ``choisir_coup``/``evaluer_coups``
-        # par un faux dont la signature ne connaît pas encore ce paramètre
-        # (p. ex. ``test_jouer_tour_ia_avec_profil_le_transmet_a_choisir_coup``)
-        # — passer ``dictionnaire_complet=None`` sans condition leur serait
-        # un argument inattendu.
-        if profil is None:
-            coup = ia.choisir_coup(
-                self.plateau, joueur.chevalet, dictionnaire_ia, joueur.niveau
-            )
-        elif dictionnaire_complet is None:
-            coup = ia.choisir_coup(
-                self.plateau,
-                joueur.chevalet,
-                dictionnaire_ia,
-                joueur.niveau,
-                profil=profil,
-            )
-        else:
-            coup = ia.choisir_coup(
-                self.plateau,
-                joueur.chevalet,
-                dictionnaire_ia,
-                joueur.niveau,
-                profil=profil,
-                dictionnaire_complet=dictionnaire_complet,
-            )
+        coup = ia.choisir_coup(
+            self.plateau, joueur.chevalet, dictionnaire_ia, joueur.niveau
+        )
         # ``evaluer_coups`` exige un Trie complet (attribut ``racine`` du
         # protocole ``TrieProtocol``, voir ``generateur.py``) : certains tests
         # substituent au dictionnaire un double minimal n'exposant que
@@ -705,25 +571,13 @@ class Partie:
         # monkeypatché et n'appelle jamais ``generer_coups``. Le journal est
         # alors simplement absent plutôt qu'en erreur.
         if hasattr(dictionnaire_ia, "racine"):
-            if dictionnaire_complet is None:
-                evaluation = ia.evaluer_coups(
-                    self.plateau,
-                    list(chevalet_avant),
-                    dictionnaire_ia,
-                    joueur.niveau,
-                    profil=profil,
-                    coup_choisi=coup,
-                )
-            else:
-                evaluation = ia.evaluer_coups(
-                    self.plateau,
-                    list(chevalet_avant),
-                    dictionnaire_ia,
-                    joueur.niveau,
-                    profil=profil,
-                    coup_choisi=coup,
-                    dictionnaire_complet=dictionnaire_complet,
-                )
+            evaluation = ia.evaluer_coups(
+                self.plateau,
+                list(chevalet_avant),
+                dictionnaire_ia,
+                joueur.niveau,
+                coup_choisi=coup,
+            )
         else:
             evaluation = ia.EvaluationCoupsIA()
         journal = JournalDecisionIA(
