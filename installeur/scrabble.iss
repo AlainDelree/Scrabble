@@ -247,11 +247,8 @@ end;
 ; courants, caches, personnalisations) n'est plus embarqué dans l'archive/
 ; l'installeur (voir scrabble.spec) — il est déposé à la main par Alain
 ; après installation et doit survivre à une désinstallation ou une
-; réinstallation. Même règle pour les fichiers déposés à la main dans
-; data\personnages (ex. lettre_mots_meral.txt, jamais suivi par git) : seuls
-; les personnages eux-mêmes sont hors périmètre de cette issue, pas la
-; persistance de ces fichiers. Supprimer {app}\data en bloc effacerait ces
-; deux dossiers à chaque désinstallation/réinstallation, obligeant Alain à
-; redéposer les dictionnaires à la main sur un poste déjà équipé.
+; réinstallation. Supprimer {app}\data en bloc effacerait ce dossier à
+; chaque désinstallation/réinstallation, obligeant Alain à redéposer les
+; dictionnaires à la main sur un poste déjà équipé.
 Type: filesandordirs; Name: "{app}\logs"
 Type: files; Name: "{app}\config.json"

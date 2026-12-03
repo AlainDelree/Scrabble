@@ -58,29 +58,11 @@ avance_vs_champion.csv
 tmp_diag_wiktionnaire/
 avance_vs_champion.log
 
-# Liste complémentaire locale et facultative de mots favoris du Lettré
-# (issue #455) : mots ajoutés par Alain depuis une source qu'il ne veut pas
-# publier dans le dépôt — jamais commitée, contrairement à
-# data/personnages/lettre_mots_favoris.txt. Absente par défaut, sans effet
-# sur le jeu (voir scrabble.moteur.personnages).
-data/personnages/lettre_mots_meral.txt
-
-# Liste de mots favoris de Titeuf (issue #452, lot J) : personnage
-# désactivé, dépôt public — ce fichier de mots du dictionnaire en clair
-# sort du suivi git (issue #487) mais reste sur le disque pour le jeu et
-# les tests (chargement toujours tolérant à son absence, voir
-# scrabble.moteur.personnages.charger_mots_favoris, même garantie que pour
-# lettre_mots_meral.txt ci-dessus).
-data/personnages/titeuf_mots_favoris.txt
-
 # Captures et dossiers de sortie du harnais de vérification visuelle
 # scripts/_harness_jeu/ (issue #487) : résultats ponctuels de vérifications
 # passées (volumineux, régénérables en relançant le script concerné) —
-# jamais commités désormais, sauf les deux captures encore citées dans
-# CHANGELOG.md (issue #443).
+# jamais commités.
 scripts/_harness_jeu/*.png
-!scripts/_harness_jeu/i443_accueil_personnages_1280x800.png
-!scripts/_harness_jeu/i443_jeu_personnages_1280x800.png
 scripts/_harness_jeu/verif_*_out/
 A_FAIRE.md
 .rederive_sauvegarde_*

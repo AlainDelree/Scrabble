@@ -15,9 +15,7 @@ personnalisations `mots_ajoutes_*`/`mots_retires_*`, listes `classiques_*`,
 ce `README.md` lui-même) n'est embarqué ni dans l'archive
 `scrabble-vN.zip` d'Actualise, ni dans `Scrabble-Setup.exe` (voir
 `scrabble.spec` et `installeur/scrabble.iss`). Ce qui reste embarqué : les
-ressources de l'interface (`src/scrabble/ui/web/`), l'icône, et le code. Les
-fichiers de `data/personnages/` ne sont pas concernés par cette issue et
-suivent leur propre règle (voir ce dossier).
+ressources de l'interface (`src/scrabble/ui/web/`), l'icône, et le code.
 
 Les caches du Trie (`trie_cache.pkl`, `trie_ia_cache*.pkl`) ne vivent **plus**
 dans ce dossier (issue #488) : ils sont écrits dans un sous-dossier
@@ -88,22 +86,21 @@ Déposez manuellement ici, à cet emplacement, sans les ajouter au suivi git :
 ## Le joueur humain a accès à tout le dictionnaire (issue #457)
 
 Règle absolue : **le joueur humain a accès à tous les mots du dictionnaire
-complet de la partie**, quel que soit le niveau ou le personnage de
-l'ordinateur adverse. Le dictionnaire de validation d'un coup humain (pose de
-mot, vérification de coup, boîte « Dictionnaire ») est toujours le Trie
-complet construit par `obtenir_trie(source, mode_belgicisme=...)` — jamais un
-sous-ensemble filtré par niveau ou personnage.
+complet de la partie**, quel que soit le niveau de l'ordinateur adverse. Le
+dictionnaire de validation d'un coup humain (pose de mot, vérification de
+coup, boîte « Dictionnaire ») est toujours le Trie complet construit par
+`obtenir_trie(source, mode_belgicisme=...)` — jamais un sous-ensemble filtré
+par niveau.
 
 Les fichiers de vocabulaire restreint ci-dessus (`mots_courants*.txt`) et les
 Tries qu'ils produisent via `obtenir_trie_ia` ne servent **qu'à la
 génération** des coups candidats de l'ordinateur
 (`scrabble.moteur.ia.choisir_coup`) : ils n'interviennent jamais dans
 `scrabble.moteur.validation.valider_coup`, qui reçoit toujours le Trie
-complet (`Partie.dictionnaire`, voir sa docstring et celle de
-`scrabble.moteur.personnages`). Si l'humain apprend un mot rare joué par un
-personnage (ex. le Lettré), il peut toujours le rejouer ensuite contre
-n'importe quel autre adversaire. Les belgicismes restent une option séparée,
-choisie par le joueur au lancement (`mode_belgicisme`) : cette règle ne les
+complet (`Partie.dictionnaire`, voir sa docstring). Si l'humain apprend un
+mot rare joué par un ordinateur de niveau élevé, il peut toujours le rejouer
+ensuite contre n'importe quel autre adversaire. Les belgicismes restent une
+option séparée, choisie par le joueur au lancement (`mode_belgicisme`) : cette règle ne les
 active ni ne les désactive, elle s'applique identiquement dans les deux
 états.
 

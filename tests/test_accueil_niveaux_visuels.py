@@ -250,15 +250,15 @@ class TestDisponibiliteNiveauxConsommeeParJS:
 class TestMasquageHiddenNonEcraseParLeStyle:
     """Un élément ``hidden`` ne doit jamais rester affiché (issue #462).
 
-    Avant correction, ``zone-personnage.hidden = true`` (accueil.js) restait
-    sans effet visuel : la règle d'auteur ``.zone-personnage { display: flex
-    }`` (accueil.css) l'emportait sur le ``[hidden] { display: none }`` par
-    défaut du navigateur, qui n'est qu'une règle UA — toujours perdante face
-    à une règle d'auteur, quels que soient la spécificité ou l'ordre. La
-    correction ajoute une règle d'auteur générale et prioritaire
-    (``!important``) plutôt qu'un correctif ciblé sur ``.zone-personnage``,
-    pour que tout élément masqué de l'accueil (présent ou futur) en
-    bénéficie durablement.
+    Avant correction, forcer l'attribut ``hidden`` depuis accueil.js pouvait
+    rester sans effet visuel sur un élément dont une règle d'auteur
+    (ex. ``.une-zone { display: flex }`` dans accueil.css) l'emportait sur
+    le ``[hidden] { display: none }`` par défaut du navigateur, qui n'est
+    qu'une règle UA — toujours perdante face à une règle d'auteur, quels
+    que soient la spécificité ou l'ordre. La correction ajoute une règle
+    d'auteur générale et prioritaire (``!important``) plutôt qu'un correctif
+    ciblé par élément, pour que tout élément masqué de l'accueil (présent ou
+    futur) en bénéficie durablement.
     """
 
     def test_regle_hidden_display_none_important_presente(self):
@@ -266,14 +266,14 @@ class TestMasquageHiddenNonEcraseParLeStyle:
         assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}", css), (
             "accueil.css doit définir [hidden] { display: none !important } "
             "pour que le masquage l'emporte toujours sur les règles de "
-            "display des sélecteurs de classe (ex. .zone-personnage)"
+            "display des sélecteurs de classe"
         )
 
-    def test_regle_hidden_nest_pas_limitee_a_zone_personnage(self):
+    def test_regle_hidden_nest_pas_limitee_a_un_selecteur_compose(self):
         """La règle doit cibler l'attribut ``[hidden]`` tout seul, pas un
-        sélecteur composé du style ``.zone-personnage[hidden]`` : un
-        correctif au cas par cas laisserait le même piège ouvert pour tout
-        autre élément masqué de l'accueil."""
+        sélecteur composé du style ``.une-zone[hidden]`` : un correctif au
+        cas par cas laisserait le même piège ouvert pour tout autre élément
+        masqué de l'accueil."""
         css = _lire("accueil.css")
         m = re.search(r"([^\n{]*)\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}", css)
         assert m, "règle [hidden] introuvable"

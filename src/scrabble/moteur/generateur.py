@@ -262,9 +262,10 @@ def generer_coups(
         dictionnaire_validation: Trie distinct utilisé pour la VALIDATION
             (mot principal et mots croisés) à la place de ``dictionnaire``
             (issue #452, lot J). Permet d'explorer avec un petit Trie
-            restreint (ex. une liste de mots favoris d'un personnage) tout en
-            validant les mots croisés formés avec le lexique complet, plutôt
-            qu'avec ce même petit Trie (qui les rejetterait presque tous).
+            restreint (ex. une liste de vocabulaire courant pour l'IA) tout
+            en validant les mots croisés formés avec le lexique complet,
+            plutôt qu'avec ce même petit Trie (qui les rejetterait presque
+            tous).
             ``None`` (défaut) retombe sur ``dictionnaire`` — comportement
             strictement identique à avant l'introduction de ce paramètre.
 
