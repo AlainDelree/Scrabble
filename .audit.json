@@ -30,10 +30,6 @@
     {
       "regle": "SEC-020",
       "raison": "2026-11-18 — les trois pickle.load de dictionnaire.py (_cache_valide et _lire_trie_cache) lisent un chemin reçu en paramètre ; tous les appelants de src/ et de scripts/ le construisent à partir de DOSSIER_CACHE_DICO (cache/dictionnaire dans le dossier de données de l'application, ignoré par git), distinct des dossiers de dépôt déclarés ; seuls les tests passent un autre chemin. Le fichier n'a pas de contrôle d'intégrité : quelqu'un qui peut écrire dans ce dossier peut le remplacer. Risque accepté."
-    },
-    {
-      "regle": "SEC-010",
-      "raison": "2026-12-03 — l'installeur (installeur/scrabble.iss, ligne 163) écrit un identifiant de canal de notification ntfy (champ topic_ntfy) dans config_scrabble.json, que lit Actualise pour annoncer une mise à jour de jeu en attente (d'après l'audit d'Actualise du 26 novembre). L'identifiant est dans le dépôt public et son historique : il ne peut plus être tenu secret. Qui le connaît peut publier sur ce canal ou en lire les messages. Risque accepté."
     }
   ]
 }
