@@ -159,8 +159,7 @@ begin
     '  "build_installe": {#ScrabbleBuildInstalle},' + #13#10 +
     '  "repertoire_installation": "' + EchapperJSON(RepertoireInstallation) + '",' + #13#10 +
     '  "executable": "Scrabble.exe",' + #13#10 +
-    '  "icone": "' + EchapperJSON(ExpandConstant('{app}') + '\scrabble.ico') + '",' + #13#10 +
-    '  "topic_ntfy": "hippocampe-scrabble-y9htxM7q"' + #13#10 +
+    '  "icone": "' + EchapperJSON(ExpandConstant('{app}') + '\scrabble.ico') + '"' + #13#10 +
     '}' + #13#10;
 
   SaveStringToFile(DossierActualise + 'config_scrabble.json', Contenu, False);
